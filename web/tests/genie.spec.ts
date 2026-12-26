@@ -1,0 +1,187 @@
+import { test, expect, Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { randomUUID } from "node:crypto";
+const password = randomUUID();
+const capture = async (page: Page, name: string) => {
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({
+    path: "../docs/screens/" + name + ".png",
+    animations: "disabled",
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+};
+const btn = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function register(p: Page, mobile = false) {
+  await p.goto("/");
+  await expect(btn(p, "Sign in")).toBeVisible();
+  await capture(
+    p,
+    mobile
+      ? "mobile-landing"
+      : p.viewportSize()?.width === 920
+        ? "tablet-landing"
+        : "landing",
+  );
+  await btn(p, "New here? Create an account").click();
+  const email = randomUUID() + "@example.org";
+  await p.getByLabel("Email").fill(email);
+  await p.getByLabel("Password").fill(password);
+  await p.getByLabel("Allergies").fill("peanut");
+  await btn(p, "Create account").click();
+  await expect(p.getByLabel("Message Genie")).toBeVisible();
+  await expect(p.locator(".tiles button").first()).toBeVisible();
+  await capture(
+    p,
+    mobile
+      ? "mobile-workspace"
+      : p.viewportSize()?.width === 920
+        ? "tablet-workspace"
+        : "workspace",
+  );
+  return email;
+}
+async function ask(p: Page, text: string) {
+  const input = p.getByLabel("Message Genie");
+  await input.fill(text);
+  const result = p.waitForResponse(
+    (r) => r.url().includes("/api/threads/") && r.request().method() === "POST",
+    { timeout: 30000 },
+  );
+  await input.press("Enter");
+  const response = await result;
+  expect(response.status()).toBe(200);
+  const stream = await response.text();
+  expect(stream).not.toContain("confirmation_id");
+  expect(stream).toContain("event: complete");
+  await expect(p.locator(".feed")).toHaveAttribute("aria-busy", "false");
+  return stream;
+}
+test("food discovery, approval, restoration and cancellation", async ({
+  page: p,
+}) => {
+  const email = await register(p);
+  const violations = await new AxeBuilder({ page: p })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  console.log(
+    "Accessibility",
+    JSON.stringify(
+      violations.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ),
+  );
+  expect
+    .soft(
+      violations.violations.filter(
+        (v) => v.impact === "serious" || v.impact === "critical",
+      ),
+    )
+    .toHaveLength(0);
+  await btn(p, "Preferences").click();
+  await p.getByLabel("Usual budget").fill("600");
+  await btn(p, "Save preferences").click();
+  await expect(p.getByRole("dialog")).not.toBeVisible();
+  await btn(p, "Sign out").click();
+  await p.getByLabel("Email").fill(email);
+  await p.getByLabel("Password").fill(password);
+  await btn(p, "Sign in").click();
+  await expect(p.getByLabel("Message Genie")).toBeVisible();
+  await p.reload();
+  await expect(p.getByLabel("Message Genie")).toBeVisible();
+  const discovery = await ask(
+    p,
+    "Spicy vegetarian food under ₹300, no peanuts, within 30 minutes",
+  );
+  expect(discovery).toContain("event: recommendations");
+  await capture(p, "recommendations");
+  await p.locator(".dish .add").first().click();
+  await expect(btn(p, "Confirm order")).toBeVisible();
+  await ask(p, "Okay, but make it two");
+  await expect(p.locator(".answer").last()).toContainText("limit");
+
+  p.once("dialog", (d) => d.accept());
+  await btn(p, "Reset temporary limits").click();
+  await expect(btn(p, "Reset temporary limits")).not.toBeVisible();
+  await ask(p, "make it two");
+  await expect(btn(p, "Confirm order")).toBeVisible();
+  await ask(p, "actually, just one");
+  await expect(btn(p, "Confirm order")).toBeVisible();
+  await capture(p, "checkout");
+  await btn(p, "Confirm order").click();
+  await expect(p.locator(".answer").last()).toContainText("PLACED");
+  await expect(p.getByText("Live simulated status")).toBeVisible();
+  await ask(p, "Where is my food?");
+  await ask(p, "Cancel that order");
+  await expect(p.locator(".answer").last()).toContainText("CANCELLED");
+  await btn(p, "Orders").click();
+  await expect(p.locator(".preview").first()).toContainText("CANCELLED");
+});
+test("mobile menu, version guard, second approval and order", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await register(p, true);
+  await btn(p, "Navigation").click();
+  await btn(p, "Explore").click();
+  await p.getByLabel("Dish", { exact: true }).fill("Dosa");
+  await btn(p, "Search").click();
+  await p.locator(".dish .add").first().click();
+  await expect(btn(p, "Confirm order")).toBeVisible();
+  await capture(p, "mobile-preview");
+  await p.evaluate(() =>
+    fetch("/api/constraints", {
+      method: "PUT",
+      body: "{}",
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+  expect(await ask(p, "yes")).toContain("CART_CHANGED");
+  await ask(p, "clear cart");
+  await ask(p, "add D0001 x6");
+  await btn(p, "Confirm & review high value").click();
+  await p
+    .getByRole("button", { name: /Approve & place/ })
+    .scrollIntoViewIfNeeded();
+  await capture(p, "mobile-approval");
+  await p.getByLabel("Re-enter password", { exact: false }).fill(password);
+  await p.getByRole("button", { name: /Approve & place/ }).click();
+  await expect(p.locator(".answer").last()).toContainText("PLACED");
+  await capture(p, "mobile-tracking");
+});
+test("real provider trace and empty results at tablet width", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 920, height: 850 });
+  await register(p);
+  const r = await ask(p, "Show me South Indian food under 300");
+  expect(r).toContain('"status": "tool_call"');
+  expect(r).toContain("event: recommendations");
+  expect(r).not.toContain("event: error");
+  await p.locator(".trace").last().click();
+  await capture(p, "tablet");
+  await ask(p, "Find food under ₹1");
+  await expect(p.locator(".answer").last()).toContainText("No matching dishes");
+});
+
+test("Hinglish limits, quantity and heat", async ({ page: p }) => {
+  await register(p);
+  const response = await ask(
+    p,
+    "300 ke andar kuch spicy veg mangwa do, peanut nahi hona chahiye.",
+  );
+  expect(response).toContain("event: recommendations");
+  await expect(p.locator(".limits")).toContainText("₹300 max");
+  await expect(p.locator(".limits")).toContainText("Avoid peanut");
+  p.once("dialog", (d) => d.accept());
+  await btn(p, "Reset temporary limits").click();
+  await expect(btn(p, "Reset temporary limits")).not.toBeVisible();
+  await ask(p, "add D0001");
+  await ask(p, "Do kar do.");
+  await expect(p.locator(".answer").last()).toContainText("₹686");
+  await ask(p, "Thoda kam spicy chahiye.");
+  await expect(p.locator(".answer").last()).toContainText("2 ×");
+  await capture(p, "hinglish");
+});

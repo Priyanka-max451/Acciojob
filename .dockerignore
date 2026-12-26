@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!pyproject.toml
+!*.py
+!schema.sql
+!integrity.sql
+!threads.sql
+!approval.html
+

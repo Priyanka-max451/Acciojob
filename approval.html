@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review order · Twiggy Genie</title>
+<style>
+body{background:#f7f5f0;color:#153a31;font:17px/1.55 system-ui;margin:6vh auto;padding:0 20px;max-width:540px}
+main{padding:6%;border-radius:22px;background:white;box-shadow:0 10px 30px #14392f0a}
+strong{letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+input,button{display:block;font:inherit;border-radius:10px;border:1px solid #98aba6;padding:12px;width:100%;box-sizing:border-box;margin:6px 0 18px}
+button{background:#144c3a;color:white;border:none;cursor:pointer}
+button:disabled{opacity:.5} #place{background:#a43b1d}
+p{white-space:pre-line} hr{border:0;border-top:1px solid #ddd}
+</style>
+<main><strong>Twiggy Genie / Checkout</strong><h1>Review your order</h1>
+<form id="login"><label>Email<input type="email" autocomplete="username" required id="email"></label>
+<label>Password<input type="password" required id="password" autocomplete="current-password"></label>
+<button>Load my cart</button></form>
+<section hidden id="review"><p id="lines"></p><hr><h2 id="amount"></h2><p id="details"></p>
+<form id="second"><label>Above ₹2,000, enter your password again to approve this total.
+<input id="again" type="password" autocomplete="off" required></label>
+<button>Approve high-value purchase</button></form>
+<button id="place">Confirm and place order</button></section>
+<p role="status" id="notice"></p></main>
+<script>
+const el=id=>document.getElementById(id)
+let token,confirmation_id
+async function post(path,body){
+ const response=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)})
+ const result=await response.json()
+ if(!response.ok)throw Error(result.code||'Request failed')
+ return result.data??result
+}
+function handle(id,event,action){
+ el(id).addEventListener(event,async e=>{
+ e.preventDefault()
+ el('notice').textContent='Checking…'
+ const button=e.currentTarget.querySelector('button')||e.currentTarget
+ button.disabled=true
+ try{await action()}catch(error){el('notice').textContent=error.message+'. Review the cart again if the quote changed or expired.'}
+ finally{button.disabled=false}
+ })
+}
+handle('login','submit',async()=>{
+ const password=el('password').value
+ el('password').value=''
+ token=(await post('login',{email:el('email').value,password})).token
+ const cart=await post('preview_order',{})
+ confirmation_id=cart.confirmation_id
+ el('lines').textContent=cart.items[0].restaurant_name+'\n'+cart.items.map(i=>i.quantity+' × '+i.name+' at ₹'+i.price+' • Listed allergens: '+(i.allergens.join(', ')||'none')).join('\n')
+ el('amount').textContent='Total ₹'+cart.total
+ el('details').textContent='Fees ₹0 · '+cart.eta+' min'+(cart.items[0].estimated_location?' (city estimate)':'')+'\n'+cart.warning+'\nExpires '+new Date(cart.expires).toLocaleTimeString()
+ el('login').hidden=true
+ el('review').hidden=false
+ el('second').hidden=!cart.high_value
+ el('place').disabled=cart.high_value
+ el('notice').textContent=cart.above_default?'Above your default budget.':''
+})
+handle('second','submit',async()=>{
+ const password=el('again').value
+ el('again').value=''
+ await post('approve',{confirmation_id,password})
+ el('second').hidden=true
+ el('place').disabled=false
+ el('notice').textContent='Amount approved. Confirm below to place your order.'
+})
+handle('place','click',async()=>{
+ const order=await post('place_order',{confirmation_id})
+ el('review').hidden=true
+ el('notice').textContent='Order placed. Reference '+order.order_id
+ await post('logout',{})
+ token=null
+})
+</script></html>
