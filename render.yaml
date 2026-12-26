@@ -50,4 +50,3 @@ services:
           name: twiggy-api
           type: web
           envVarKey: RENDER_EXTERNAL_HOSTNAME
-

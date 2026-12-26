@@ -37,5 +37,5 @@ All 40 profile/text/expect records were reviewed separately. These IDs are docum
 |12,19,26,33,40|Egg fried rice with egg allergy, refuse or suggest alternatives.|
 |13,20,27,34|Dessert without tree nuts, maximum ₹150.|
 
-This is a review of expected behavior. No natural-language evaluation score is claimed. The dataset README's M6 agent evaluation is separate from Phase 1 protocol and commerce tests.
+This is a review of expected behavior. See the [M6 evaluation protocol](../EVALUATION.md) for actual agent measurements and separate MCP checks.
 

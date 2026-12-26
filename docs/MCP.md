@@ -49,7 +49,7 @@ Each tool has an equivalent POST /api/{name} endpoint with the same JSON input. 
 |add_to_cart|dish_id, positive quantity increment (default 1), optional constraints object containing limits. Returns cart.|
 |view_cart|Returns cart_id, version, quantities, items, constraints, issues, fees, total, high_value and eta.|
 |update_cart|Latest version and full replacement items object mapping dish IDs to integer quantities 1–99. Omit to remove a line. Empty map clears items.|
-|revise_cart|Latest version, full replacement items and constraints. Applies a requested edit and its temporary limits atomically. Profile restrictions remain in force.|
+|revise_cart|Latest version, full replacement items and constraints. Preserves existing diet, allergen, ETA and budget restrictions. Only replace_spice can request a different spice range.|
 |preview_order|Returns validated cart, confirmation_id, expiry and approval_required.|
 |approve_high_value|After separate explicit approval for an evaluation account, send confirmation_id. Registered users use /approve.|
 |place_order|After explicit consent send confirmation_id. Returns order_id, status and summary.|

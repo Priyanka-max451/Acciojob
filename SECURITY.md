@@ -1,5 +1,15 @@
 # Security and deployment
 
+## Local release review, 26 December 2026
+
+The release check searched tracked text in Git history and the staged changes for common credential patterns. It also checked compiled client scripts for server-only variables and key patterns. There were no hits. The generated local Compose password was moved out of the checkout. Pattern searches can miss unfamiliar credential formats. Review the final diff and enable host-side secret scanning when publishing.
+
+The [audit register](docs/AUDIT.md) includes reproductions, fixes and residual risks. The pinned requirements passed pip check. pip-audit with --no-deps --disable-pip reported no known vulnerabilities for the pinned list. npm audit reported zero after adding the locked linter. Ruff and Oxlint cover static correctness rules. Scanners cannot prove the absence of security defects.
+
+The web proxy compares mutation Origin with WEB_ORIGIN when configured, bounds incoming streams at 65,536 bytes, sets HttpOnly and SameSite Strict, and sets Secure for HTTPS. Configure the canonical public origin explicitly. Verify the real reverse proxy, TLS and rate limits before enabling signups. The API accepts only its own origin for browser-originated requests. Use an authenticated native SDK for direct MCP.
+
+Store the generated Compose password outside the checkout as described in the README. Exclude .env files, database volumes, credentials and raw chat logs from Git and build contexts. The evaluation traces contain synthetic messages and public dish facts. Application secrets must never have a NEXT_PUBLIC_ prefix. Avoid logging model prompts. Revoke exposed secrets immediately and assess historical copies, backups and CI logs before any further publication.
+
 The Next.js UI uses same-origin HTTP-only cookies and an allowlist of proxy routes. Do not expose the raw backend as an unrestricted proxy. The server stores pending confirmation IDs in private conversation state for the next turn. Restrict database access and encrypt production backups. Chat messages are retained in PostgreSQL. Never paste passwords or credentials into chat. High-value reauthentication uses a separate field, excluded from history and tool traces. Model access is limited to discovery messages and a projected search schema. Configure a remote model only after reviewing its privacy terms. The live client can stop listening without rolling back an already accepted operation.
 
 * Treat bearer tokens as full account credentials. The service creates independent evaluation identities without login credentials, uses Argon2id for registered passwords and stores SHA-256 digests of random bearer and confirmation tokens. Revoke individual sessions through logout. Unowned confirmation and order lookups return the same rejection as missing IDs.

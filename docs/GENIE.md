@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Use Docker Desktop with Linux containers, Node 22.12 or newer and Ollama. The [Ollama tool API](https://docs.ollama.com/capabilities/tool-calling) runs locally without a cloud key. The small [Qwen3 model](https://ollama.com/library/qwen3:0.6b) is a practical baseline on a memory-limited workstation. Verify `ollama show qwen3:0.6b` lists tools. Run these commands after downloading dataset.zip and creating .env as described in README.md.
+Use Docker Desktop with Linux containers, Node 22.24 and Ollama. The [Ollama tool API](https://docs.ollama.com/capabilities/tool-calling) runs locally without a cloud key. The small [Qwen3 model](https://ollama.com/library/qwen3:0.6b) fits this workstation. Verify `ollama show qwen3:0.6b` lists tools. Follow README.md to download dataset.zip and set COMPOSE_ENV_FILES to the external password file first.
 
 ```powershell
 ollama pull qwen3:0.6b

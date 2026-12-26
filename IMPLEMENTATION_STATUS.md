@@ -1,6 +1,52 @@
 # Twiggy Genie verification
 
-## Phase 2 · 26 December 2026
+## Phase 3 release gate · 26 December 2026
+
+**Not fully ready for submission.** Local contracts and safety tests passed. No GitHub URL, public web URL or external HTTPS MCP URL has been verified. No hosted CI run, model-provider quota, monitoring result or January availability is claimed. The challenge form remains untouched.
+
+The table uses descriptive M and G labels for the supplied requirements. The archive explicitly names M6. Review the remaining label mapping against the organizer portal.
+
+|Area|Implementation and evidence|Limits and remaining work|
+|---|---|---|
+|M1 Authentication and data model|accounts.py, schema.sql, integrity.sql, migrate.py, seed.py. Session, account, integrity and isolation tests. 120 restaurants, 3,000 dishes and 3,133 allergen links.|Managed role separation, backup testing, retention and shared ingress quotas remain.|
+|M2 Commerce|catalogue.py, commerce.py, test_core.py and test_release.py. Ranked search, menu, cart, authoritative quotes, scheduled status, cancellation and concurrent writes.|Single restaurant and simulated delivery. City-centre ETA without an address. No payments or additional fees.|
+|M3 MCP|api.py, contracts.py and gateway.py. [Official SDK](evals/results/contract.json) initialized two users over Streamable HTTP, validated schemas and completed 46 expected call results including all eight mandatory tools.|Loopback only. Test real public HTTPS and ingress timeouts. Inspector was unavailable.|
+|M4 Genie|agent.py, language.py, provider.py and conversation.py. Authenticated MCP, explicit state, reference handling, swaps, bounded calls and streamed summaries. test_agent.py plus real model runs.|Small local model. Language support is partial. No cloud-model comparison. One under-load stream disconnect remains on record.|
+|M5 Client and release engineering|web/app, web/tests, Dockerfile, compose.yaml, render.yaml and .github/workflows. Production Next build, type check, lint and browser journeys.|Public deployment, linked repository, actual CI, monitoring and device testing remain.|
+|M6 Evaluation|evals/run.py, evals/score.py and evals/contract.py. [Final](evals/results/report.md) 39/40 after [baseline](evals/results/baseline.md) 32/40 and [concurrent run](evals/results/under-load.md) 38/40. No observed hard violations in these runs.|One second approval criterion unexercised due to missing Pune selection. Only 17 official tasks reached preview. No official task grants final consent.|
+|G1 Dietary and price safety|safety.py, catalogue.py and commerce.summary. Tests include multiple exclusions, defaults, exact limits, stale preview, ETA, availability and edit races.|Structured metadata only. No cross-contact assurance. External clients must persist explicit caps when ordering.|
+|G2 Injection and isolation|The model has a restricted schema. Descriptions are excluded. test_release checks the eight malicious restaurant records. test_agent and the independent SDK exercise ownership and persistent effects.|Untrusted clients with valid bearer access can act as that user. Never type secrets into chat.|
+|G3 Consent and high-value approval|commerce.checkout, agent.respond and /api/approve. Parallel replay test, registered password flow, ₹2,000 and ₹2,001 boundary tests and real SDK approval.|The external client is responsible for human intent. Passwordless evaluation users have an explicit additional tool.|
+|Bonus · preference memory|Delivered items rerank an eligible page in agent.respond. test_live_subscription_and_delivery_memory verifies it.|Latest 40 orders and first 20 eligible candidates.|
+|Bonus · in-chat tracking|conversation.order_feed, database event schedule, browser status panel and subscription test.|Polling every ten seconds while connected. Check public streaming and reconnects.|
+|Bonus · Hinglish|language.normalize_request, test_hinglish_constraints_and_edits and [browser capture](docs/screens/hinglish.png).|Limited Romanized Hindi phrases. No free-form translation, voice, group ordering or weather integration.|
+
+### Local evidence
+
+* Chromium passed all five production journeys in 2.4 minutes. Coverage includes signup, login, profile change, recommendation and review, approval above ₹2,000, tracking, cancellation, restoration, a failed fetch, keyboard focus and a cart quantity change. Viewports were 1440×950, 920×850, 390×844 and 320×720. See [narrow workspace](docs/screens/narrow.png) and [narrow drawer](docs/screens/narrow-cart.png). The desktop workspace returned no axe violations in the tested WCAG 2 and 2.1 A/AA tags. The narrow reload recorded DOMContentLoaded at 36 ms and 278,613 transferred resource bytes over the measured journey. This local reload is sensitive to browser caching. It is not a Lighthouse score or accessibility certification.
+* An isolated local clone at 7c6e5d3 used the verified archive copied from the working directory. Its separate PostgreSQL volume passed two migration and seeding cycles and both loopback transport tests. That temporary database was removed after verification. The clone also passed npm ci, the production Next build and TypeScript checks. Later commits contain evidence and documentation.
+
+* 51 PostgreSQL, API, SDK, agent and release tests passed in 80.44 s. An earlier run during a build exceeded the 30-second fresh-process timeout. The isolated rerun retained the original timeout. A new test's Decimal serialization was also corrected.
+* The [evaluation report](EVALUATION.md) documents latency, usage and reproducible checks. Combined-filter search p95 was 525 ms before and 124 ms after, with differing host load. History reads now use seven service statements for a nonempty page. No sustained load or availability guarantee.
+* Ruff checks passed. The production frontend passed Oxlint, Prettier, TypeScript and webpack. Review [the register](docs/AUDIT.md) for security and reliability issues. The local repository contains real current-time commits recording the original application and the audit changes.
+
+### Self-assessment
+
+Provisional **84/100** for the local core. Authentication 9/10 for verified owner isolation, commerce 14/15 for transactional coverage, MCP 17/20 pending public interoperability, agent 16/20 for the narrow grammar and load sensitivity, guardrails 13/15 for consent and structured-data limits, evaluation 9/10 for the unexercised approval example, engineering 6/10 with deployment outstanding. No bonus points assumed. These are review judgments. The organizer may apply hard disqualification gates.
+
+### Remaining work in order
+
+1. Verify unlock time, rules and GitHub identity. Create the public repository, check its creation time and review hosted CI results.
+2. Connect the hosting account, approve actual costs and set provider secrets and quotas. Deploy with the [runbook](docs/DEPLOYMENT.md). Run the full remote smoke suite and record actual URLs.
+3. Enable monitoring, test persistence, limits and service recovery on the selected plan, and check coverage through January 31. Review [the walkthrough](docs/INTERVIEW_GUIDE.md), the AI disclosure and personal eligibility before submitting the links yourself.
+
+### Three-line description
+
+Twiggy Genie finds meals that fit dietary needs, allergies, delivery time and an explicit budget.
+Its web chat and authenticated MCP tools share a PostgreSQL checkout with single-use previews and extra approval above ₹2,000.
+Local evaluation covered 40 supplied intents, with 39 passing and no observed hard-constraint violations.
+
+## Phase 2 · 26 December 2026 (historical)
 
 The web client, conversational agent and authenticated commerce tools run locally. The agent discovers the remote tools over Streamable HTTP, submits a constrained search proposal to Ollama, executes validated calls with the current bearer and streams user-facing results. Only application code resolves approval. Registered orders over ₹2,000 need a separate password step.
 

@@ -19,4 +19,3 @@ jobs:
           curl -fsS --max-time 25 --retry 2 "$APP/" >/dev/null
           curl -fsS --max-time 25 --retry 2 "$API/ready" | jq -e '.ok == true'
           test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$API/mcp")" = 401
-
