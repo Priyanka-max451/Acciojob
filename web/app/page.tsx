@@ -254,7 +254,7 @@ function Workspace({
       run.current?.abort();
       clearInterval(timer);
     };
-  }, [load, refresh, profile]);
+  }, [load, refresh]);
   const ordersNow = useCallback(
     () =>
       api<{ orders: Order[] }>("order_history", { limit: 40 })
@@ -617,7 +617,9 @@ function Workspace({
         ) : drawer === "Preferences" ? (
           <Account
             profile={profile}
-            done={(p) => {
+            done={async (p) => {
+              // Saving preferences invalidates the old cart and pending quote.
+              await refresh();
               change(p);
               show("");
             }}

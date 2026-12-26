@@ -174,7 +174,25 @@ test("unavailable group meal requires an explicit substitution", async ({
   await btn(p, "Preferences").click();
   await p.locator('select[name="city"]').selectOption("Pune");
   await p.getByLabel("Allergies").fill("");
+  let releaseCart!: () => void;
+  const held = new Promise<void>((resolve) => {
+    releaseCart = resolve;
+  });
+  await p.route("**/api/view_cart", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const refreshed = p.waitForRequest("**/api/view_cart");
   await btn(p, "Save preferences").click();
+  await refreshed;
+  try {
+    await expect(p.getByRole("dialog")).toBeVisible();
+    await expect(
+      p.getByRole("button", { name: "Please wait…" }),
+    ).toBeDisabled();
+  } finally {
+    releaseCart();
+  }
   await expect(p.getByRole("dialog")).not.toBeVisible();
   const events = await ask(p, "Order ten paneer biryanis for the office");
   expect(events).toContain("event: alternative");

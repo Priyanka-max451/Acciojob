@@ -36,7 +36,7 @@ export function Account({
   done,
 }: {
   profile?: Profile;
-  done: (p: Profile) => void;
+  done: (p: Profile) => void | Promise<void>;
 }) {
   const [mode, setMode] = useState(profile ? "profile" : "login"),
     [error, fail] = useState(""),
@@ -80,7 +80,7 @@ export function Account({
               "PUT",
             );
           else if (profile?.address) await api("address", undefined, "DELETE");
-          done(await api<Profile>("profile"));
+          await done(await api<Profile>("profile"));
         } catch (e) {
           fail(e instanceof Error ? e.message : "Could not save your details");
         } finally {
