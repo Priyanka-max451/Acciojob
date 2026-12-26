@@ -96,6 +96,8 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan, debug=False)
 app.include_router(router)
 hosts = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
+if hostname := os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    hosts.append(hostname)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
 

@@ -146,10 +146,14 @@ async def respond(auth, turn, state, emit):
         if limits is None:
             return say("Which allergen do you need to avoid?")
         combined = strengthen(old, limits)
-        if "max_total" in limits and re.search(
-            r"\b(?:change|raise|increase|new budget|set|instead)\b", text
+        if (
+            old.get("max_total") is not None
+            and limits.get("max_total", 0) > old["max_total"]
         ):
-            combined["max_total"] = limits["max_total"]
+            return say(
+                "Your current limit is lower. Review and reset temporary limits in the cart before raising it."
+            )
+        replace_spice = False
 
         async def preview():
             quote = await call("preview_order")
@@ -171,6 +175,7 @@ async def respond(auth, turn, state, emit):
                 items=items,
                 version=cart["version"],
                 constraints=combined,
+                replace_spice=replace_spice,
             )
             emit("cart_updated", cart=changed)
             if not items:
@@ -191,7 +196,8 @@ async def respond(auth, turn, state, emit):
         ):
             return await preview()
         if re.search(
-            r"\breorder\b|same (?:thing |order )?as last time|last order", text
+            r"^(?:please )?(?:reorder\b|(?:order (?:the )?)?same (?:thing |order )?as last time|order my last order)",
+            text,
         ):
             if m := re.fullmatch(r"reorder ([0-9a-f-]{36})", text):
                 history = [await call("track_order", order_id=m[1])]
@@ -207,6 +213,27 @@ async def respond(auth, turn, state, emit):
         if text == "clear cart":
             return await edit({})
         if "compare" in text and previous:
+            if limits or state.get("choice_version") != cart["version"]:
+                state["choices"] = []
+                return say(
+                    "Please refresh your choices with a new search before comparing."
+                )
+            # Revalidate each displayed dish against the live menu and current cart.
+            menus = {}
+            for item in previous:
+                rid = item["restaurant_id"]
+                if rid not in menus:
+                    menus[rid] = (await call("get_menu", restaurant_id=rid, limit=40))[
+                        "items"
+                    ]
+                if not any(
+                    all(x[k] == item[k] for k in ("dish_id", "price", "name", "eta"))
+                    for x in menus[rid]
+                ):
+                    state["choices"] = []
+                    return say(
+                        "The menu changed. Please search again before comparing."
+                    )
             a, b = previous[0], previous[-1]
             emit("recommendations", items=previous)
             return say(
@@ -272,6 +299,7 @@ async def respond(auth, turn, state, emit):
             if not focus:
                 return say("Which dish should I use as the starting point?")
             if less:
+                replace_spice = True
                 if not focus["spice_level"]:
                     return say("That dish is already at the lowest spice level.")
                 combined.update(min_spice=0, max_spice=focus["spice_level"] - 1)
@@ -301,6 +329,7 @@ async def respond(auth, turn, state, emit):
             return say("What are you in the mood for — a cuisine, a dish or a budget?")
         if quantities and limits and not filters and not swap and not cheaper:
             return await edit(quantities)
+        state["choice_version"] = cart["version"]
         if not swap and combined != old:
             updated = await call(
                 "revise_cart",
@@ -309,6 +338,7 @@ async def respond(auth, turn, state, emit):
                 constraints=combined,
             )
             emit("cart_updated", cart=updated)
+            state["choice_version"] = updated["version"]
         if not swap and not cheaper:
             proposal, metrics = await ChatPlanner().propose(text, tools)
             emit("provider", **metrics)
@@ -334,7 +364,12 @@ async def respond(auth, turn, state, emit):
             "get_menu" if "restaurant_id" in filters else "search_restaurants",
             **filters,
             **{k: v for k, v in combined.items() if k not in filters},
-            limit=20,
+            limit=20
+            if swap
+            or re.search(
+                r"\b(?:recommend|suggest|usual|favourites?|favorites?)\b", text
+            )
+            else 10,
         )
         favorites = Counter()
         if (

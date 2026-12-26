@@ -5,6 +5,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 url = os.environ["DATABASE_URL"]
+if url.startswith("postgresql://"):
+    url = url.replace("postgresql://", "postgresql+psycopg://", 1)
 if not url.startswith("postgresql+psycopg://"):
     raise ValueError("DATABASE_URL requires PostgreSQL with psycopg")
 engine = create_engine(

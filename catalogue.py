@@ -9,8 +9,24 @@ def local_time():
     return datetime.now(ZoneInfo("Asia/Kolkata")).time()
 
 
-def dishes(q, u, p, ids=None):
+def dishes(q, u, p, ids=None, query=None):
     where = "" if ids is None else " AND d.id=ANY(:ids) ORDER BY d.id FOR SHARE OF r,d"
+    filters = {}
+    if query:
+        for key, column in (
+            ("restaurant_id", "r.id"),
+            ("cuisine", "r.cuisines[1]"),
+            ("restaurant_name", "r.name"),
+            ("dish_name", "d.name"),
+        ):
+            value = getattr(query, key)
+            if value:
+                where += (
+                    f" AND {column}=:{key}"
+                    if key == "restaurant_id"
+                    else f" AND strpos(lower({column}),lower(:{key}))>0"
+                )
+                filters[key] = value
     rows = (
         q(
             """SELECT d.id dish_id,d.name,d.price,d.diet veg_type,d.jain jain_friendly,
@@ -29,6 +45,7 @@ def dishes(q, u, p, ids=None):
             u=u,
             city=p["city"],
             ids=ids,
+            **filters,
         )
         .mappings()
         .all()
@@ -66,7 +83,7 @@ def search(q, u, p, b, active):
     )
     hits = []
     excluded = Counter()
-    for d in dishes(q, u, p):
+    for d in dishes(q, u, p, query=b):
         try:
             require(not b.city or b.city.casefold() == d["city"].casefold(), "CITY")
             require(

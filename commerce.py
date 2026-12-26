@@ -188,6 +188,35 @@ def track(q, u, oid, cancel=False):
     return dict(order, events=events, status=events[-1]["state"], items=items)
 
 
+def history(q, u, page):
+    # The caller holds the owner's cart lock, serializing placement and cancellation.
+    rows = q(
+        """SELECT id order_id,total,eta,created_at FROM orders WHERE uid=:u
+             ORDER BY created_at DESC,id LIMIT :n OFFSET :off""",
+        u=u,
+        n=page.limit,
+        off=page.offset,
+    ).mappings()
+    orders = {r["order_id"]: dict(r, events=[], items=[]) for r in rows}
+    if orders:
+        for oid, state, at in q(
+            """SELECT oid,state,at FROM order_events
+                WHERE oid=ANY(:ids) AND at<=statement_timestamp() ORDER BY at""",
+            ids=list(orders),
+        ):
+            orders[oid]["events"].append({"state": state, "at": at})
+            orders[oid]["status"] = state
+        for oid, did, name, price, qty in q(
+            """SELECT oid,did,name,price,qty FROM order_items
+                WHERE oid=ANY(:ids) ORDER BY did""",
+            ids=list(orders),
+        ):
+            orders[oid]["items"].append(
+                {"dish_id": did, "name": name, "price": price, "quantity": qty}
+            )
+    return {"orders": list(orders.values())}
+
+
 def execute(key, op, b, password=None):
     with transaction() as q:
         u = accounts.identity(q, key)
@@ -203,17 +232,7 @@ def execute(key, op, b, password=None):
         if op in ("track_order", "cancel_order"):
             return track(q, u, b.order_id, op == "cancel_order")
         if op == "order_history":
-            ids = (
-                q(
-                    "SELECT id FROM orders WHERE uid=:u ORDER BY created_at DESC,id LIMIT :n OFFSET :off",
-                    u=u,
-                    n=b.limit,
-                    off=b.offset,
-                )
-                .scalars()
-                .all()
-            )
-            return {"orders": [track(q, u, o) for o in ids]}
+            return history(q, u, b)
         items = cart_items(q, u)
         limits = cart.constraints
         if op == "view_cart":
@@ -228,7 +247,15 @@ def execute(key, op, b, password=None):
             require(b.version == cart.version, "CART_CHANGED")
             items = b.items
             if op == "revise_cart":
-                limits = b.constraints.model_dump(exclude_defaults=True)
+                if b.replace_spice:
+                    limits = {
+                        k: v
+                        for k, v in limits.items()
+                        if k not in ("min_spice", "max_spice")
+                    }
+                limits = strengthen(
+                    limits, b.constraints.model_dump(exclude_defaults=True)
+                )
         elif op == "restrict_cart":
             limits = strengthen(limits, b.model_dump())
         elif op == "constraints":

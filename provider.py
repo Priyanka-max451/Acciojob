@@ -85,9 +85,17 @@ class ChatPlanner:
                 response = await client.post(url, json=body, headers=headers)
                 response.raise_for_status()
                 result = response.json()
-            metrics["tokens"] = result.get("usage", {}).get(
-                "total_tokens"
-            ) or result.get("prompt_eval_count", 0) + result.get("eval_count", 0)
+            usage = result.get("usage") or {}
+            inp = (
+                result.get("prompt_eval_count")
+                if ollama
+                else usage.get("prompt_tokens")
+            )
+            out = result.get("eval_count") if ollama else usage.get("completion_tokens")
+            if type(inp) is int and type(out) is int:
+                metrics.update(input_tokens=inp, output_tokens=out, tokens=inp + out)
+            elif usage.get("total_tokens") is not None:
+                metrics["tokens"] = usage["total_tokens"]
             msg = result["message"] if ollama else result["choices"][0]["message"]
             call = msg["tool_calls"][0]["function"]
             if call["name"] != "search_restaurants":

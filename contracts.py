@@ -103,6 +103,10 @@ class Edit(Input):
 
 class Revise(Edit):
     constraints: Constraints
+    replace_spice: bool = Field(
+        default=False,
+        description="Explicitly replace only the spice range for a requested alternative.",
+    )
 
 
 class Confirmation(Input):
@@ -128,7 +132,7 @@ class Result(BaseModel):
 TOOLS = {
     "revise_cart": (
         Revise,
-        "Replace quantities and explicit limits together after the user requests a change. Version required. Cannot modify profile restrictions.",
+        "Replace quantities and tighten limits together. Version required. Budget, ETA, diet and allergen limits carry forward.",
     ),
     "search_restaurants": (
         Search,

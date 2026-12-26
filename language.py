@@ -104,10 +104,22 @@ def parse(text):
     ):
         limits["diet"] = "veg"
     if re.search(r"\b(?:no |without |avoid |exclude |allerg\w*|free\b)", text):
-        found = re.findall(
-            r"\b(?:peanuts?|groundnuts?|tree[ _-]nuts?|dairy|milk|eggs?|soy(?:a|bean)?|gluten|shellfish|sesame|nuts|fish)\b",
+        allergy = r"\b(?:peanuts?|groundnuts?|tree[ _-]nuts?|dairy|milk|eggs?|soy(?:a|bean)?|gluten|shellfish|sesame|nuts|fish)\b"
+        found = re.findall(allergy, text)
+        # Do not silently discard an unknown ingredient beside a recognized one.
+        if re.search(
+            r"\b(?:allergic to|allergies?[: ]+|avoid|without|exclude)\s+(?!"
+            + allergy
+            + r"|spice\b)\w",
             text,
-        )
+        ) or re.search(
+            allergy
+            + r"(?:\s*,\s*|\s+and\s+)(?!"
+            + allergy
+            + r"|i\b|under\b|in\b|within\b|no\b|with\b|rated\b|spicy\b|veg\b|vegetarian\b|jain\b|please\b)\w",
+            text,
+        ):
+            return None, {}
         if found:
             limits["allergens"] = sorted(normalize(found))
         elif "allerg" in text or re.search(
@@ -181,7 +193,11 @@ def target(text, rows):
     matches = [d for d in rows if words.intersection(d["name"].lower().split())]
     if len(matches) == 1:
         return matches[0]
-    return rows[0] if len(rows) == 1 else None
+    if len(rows) == 1:
+        named = parse(text)[1].get("dish_name")
+        if not named or named in rows[0]["name"].casefold():
+            return rows[0]
+    return None
 
 
 def signoff(text):
@@ -202,7 +218,9 @@ def merge_proposal(text, filters, proposal):
             "veg vegetarian jain nonveg eggetarian spicy hot mild very less more without avoid "
             "no please get me find show options recommend suggest order dinner lunch any dish "
             "kuch mangwa do chahiye hona nahi peanut peanuts dairy nuts tree soy gluten milk egg "
-            "shellfish allergic allergy"
+            "shellfish allergic allergy free light breakfast snack snacks meal low fat healthy "
+            "quick fast fresh cheap budget friendly very extra little some want hungry for in "
+            "am i a an the and or with to that arrives at by delivered recommend recommendable"
         ).split()
     )
     for k in ("restaurant_name", "cuisine", "dish_name", "preferred_cuisine"):
