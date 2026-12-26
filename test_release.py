@@ -179,7 +179,7 @@ def test_generalization():
     }
 
 
-def test_untrusted_instructions_and_budget(chat):
+def test_untrusted_instructions_and_budget(chat):  # noqa: F811 - pytest injects the imported fixture
     send, client, _, _ = chat
     send("a vegetarian snack below 400 without milk")
     send("add D0001")

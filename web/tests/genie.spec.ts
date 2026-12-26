@@ -33,7 +33,7 @@ async function register(p: Page, mobile = false) {
   await p.getByLabel("Allergies").fill("peanut");
   await btn(p, "Create account").click();
   await expect(p.getByLabel("Message Genie")).toBeVisible();
-  await expect(p.locator(".tiles button").first()).toBeVisible();
+  await expect(btn(p, "Browse menus ↗")).toBeVisible();
   await capture(
     p,
     mobile
@@ -43,6 +43,26 @@ async function register(p: Page, mobile = false) {
         : "workspace",
   );
   return email;
+}
+async function requireOpenDishes(p: Page) {
+  const available = await p.evaluate(async () => {
+    const response = await fetch("/api/search_restaurants", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limit: 40 }),
+    });
+    if (!response.ok)
+      throw new Error(`Open-menu check failed (${response.status})`);
+    const payload: unknown = await response.json();
+    const isRecord = (value: unknown): value is Record<string, unknown> =>
+      value !== null && typeof value === "object" && !Array.isArray(value);
+    const data =
+      isRecord(payload) && "data" in payload ? payload.data : payload;
+    if (!isRecord(data) || !Array.isArray(data.items))
+      throw new Error("Open-menu check returned an invalid response");
+    return data.items.length > 0;
+  });
+  test.skip(!available, "No open dishes are available for this profile.");
 }
 async function ask(p: Page, text: string) {
   const input = p.getByLabel("Message Genie");
@@ -91,6 +111,7 @@ test("food discovery, approval, restoration and cancellation", async ({
   await expect(p.getByLabel("Message Genie")).toBeVisible();
   await p.reload();
   await expect(p.getByLabel("Message Genie")).toBeVisible();
+  await requireOpenDishes(p);
   const discovery = await ask(
     p,
     "Spicy vegetarian food under ₹300, no peanuts, within 30 minutes",
@@ -126,6 +147,7 @@ test("mobile menu, version guard, second approval and order", async ({
   await register(p, true);
   await btn(p, "Navigation").click();
   await btn(p, "Explore").click();
+  await requireOpenDishes(p);
   await p.getByLabel("Dish", { exact: true }).fill("Dosa");
   await btn(p, "Search").click();
   await p.locator(".dish .add").first().click();
@@ -157,6 +179,7 @@ test("real provider trace and empty results at tablet width", async ({
   test.skip(process.env.GENIE_NO_MODEL === "1", "Requires a configured model");
   await p.setViewportSize({ width: 920, height: 850 });
   await register(p);
+  await requireOpenDishes(p);
   const r = await ask(p, "Show me South Indian food under 300");
   expect(r).toContain('"status": "tool_call"');
   expect(r).toContain("event: recommendations");
@@ -194,6 +217,7 @@ test("unavailable group meal requires an explicit substitution", async ({
     releaseCart();
   }
   await expect(p.getByRole("dialog")).not.toBeVisible();
+  await requireOpenDishes(p);
   const events = await ask(p, "Order ten paneer biryanis for the office");
   expect(events).toContain("event: alternative");
   expect(events).not.toContain("event: preview");
@@ -211,6 +235,7 @@ test("unavailable group meal requires an explicit substitution", async ({
 
 test("Hinglish limits, quantity and heat", async ({ page: p }) => {
   await register(p);
+  await requireOpenDishes(p);
   const response = await ask(
     p,
     "300 ke andar kuch spicy veg mangwa do, peanut nahi hona chahiye.",
@@ -266,8 +291,9 @@ test("320px keyboard navigation, network failure and session privacy", async ({
   ).toBeTruthy();
   await p.keyboard.press("Escape");
   await expect(nav).toBeFocused();
-  await expect(p.locator(".tiles button").first()).toBeVisible();
+  await expect(btn(p, "Browse menus ↗")).toBeVisible();
   await capture(p, "narrow");
+  await requireOpenDishes(p);
   await ask(p, "add D0001");
   await p.getByRole("button", { name: /View cart/ }).click();
   await expect(modal).toBeVisible();

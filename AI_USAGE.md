@@ -1,5 +1,15 @@
 # AI assistance
 
+## Browser-test correction · 26 December 2026
+
+Copilot diagnosed after-hours browser failures: the workspace correctly omits cuisine suggestions when no menu dishes are open, while tests required a suggestion tile. It updated browser checks to assert the always-available menu action and to skip order-dependent scenarios only when the authenticated profile has no open dishes. Production deployment settings and data were not changed.
+
+## Production bootstrap correction · 27 December 2026
+
+Copilot found that Vercel prevents `vercel env run` from pulling a Hidden Secret, so the documented release script could not initialize the production schema. It updated the script to accept a locally supplied DATABASE_URL only during bootstrap, clear it before deployment, and documented a hidden PowerShell prompt. No connection string or credential was read or recorded by Copilot.
+
+The release checks also exposed an existing Ruff F811 warning on a pytest-injected fixture; Copilot marked that intentional name binding explicitly. A focused read-only security review of the release and authentication paths found no actionable vulnerabilities.
+
 ## Submission pass · 26 December 2026
 
 Codex also ran the hosted CPU adapter against an isolated local PostgreSQL instance during controlled restaurant hours. That run exposed a stale-cart race after a profile change. Codex changed the form to wait for the updated cart and added a delayed-response browser assertion. These checks use a disposable database and simulated orders.

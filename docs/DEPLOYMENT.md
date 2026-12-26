@@ -2,7 +2,7 @@
 
 [GitHub main](https://github.com/Priyanka-max451/Acciojob) · [Next.js](https://twiggy-genie-gilt-mu.vercel.app) · [FastAPI health](https://twiggy-genie-api-dusky.vercel.app/health) · [Database readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP](https://twiggy-genie-api-dusky.vercel.app/mcp)
 
-The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page loads, and an anonymous profile request returns 401. An empty same-origin sign-up request reaches FastAPI, while a foreign origin returns 403. The API process is live. At the last check the database was unconfigured and readiness, issuance and MCP returned 503. A successful deployment build alone cannot verify checkout.
+The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page and API health endpoint load. `DATABASE_URL` is listed as a Vercel Hidden Secret, but `vercel env run` cannot pull it. The readiness query currently returns HTTP 500 (`ProgrammingError`); migrations and catalogue bootstrap have not completed. Anonymous MCP returns the expected 401. A successful deployment build alone cannot verify checkout.
 
 ## Project settings
 
@@ -25,7 +25,22 @@ Use a clean PowerShell session with the Vercel CLI signed in to Portfolio. Follo
 .\deploy\production.ps1
 ```
 
-The [release script](../deploy/production.ps1) uses the production environment for a child process. [Bootstrap](../deploy/bootstrap.py) validates the Neon target, verifies the archive, applies checksum-locked migrations and imports the catalogue. Missing configuration stops the release before deployment. [Packaging](../release.py) copies runtime sources into fresh staging directories. The script deploys the API, checks health and readiness, requires anonymous MCP to return 401, and runs the authenticated SDK and public browser journeys. The missing-configuration path has been exercised. The connected production path remains unverified.
+The [release script](../deploy/production.ps1) bootstraps through Vercel when the CLI can read the Production variable. Vercel Hidden Secrets cannot be pulled by `vercel env run`; for one of these, provide DATABASE_URL locally without saving it in Git or sharing it. The script validates the Neon host, uses the value only for bootstrap, then removes it before deployment:
+
+```powershell
+$secure = Read-Host 'Production DATABASE_URL' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $env:DATABASE_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+  .\deploy\production.ps1
+} finally {
+  Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+  $secure.Dispose()
+}
+```
+
+[Bootstrap](../deploy/bootstrap.py) verifies the archive, applies checksum-locked migrations and imports the catalogue. Missing configuration or bootstrap failure stops the release before deployment. [Packaging](../release.py) copies runtime sources into fresh staging directories. The script deploys the API, checks health and readiness, requires anonymous MCP to return 401, and runs the authenticated SDK and public browser journeys.
 
 The API downloads the pinned [LiquidAI model](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF) on first inference into ephemeral storage, verifies its digest and uses a bounded single-process lock. Cold requests depend on model availability and function limits. [License](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/blob/main/LICENSE). Weights are excluded from the repository. The [model check](../evals/model_check.py) exercises two synthetic requests. It cannot establish full application quality.
 

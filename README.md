@@ -4,7 +4,7 @@ A diner needs a meal that fits several conditions at once. An inexpensive recomm
 
 [Web application](https://twiggy-genie-gilt-mu.vercel.app) · [API readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP transport](https://twiggy-genie-api-dusky.vercel.app/mcp) · [Verification](IMPLEMENTATION_STATUS.md) · [Demo guide](docs/INTERVIEW_GUIDE.md)
 
-**Deployment status, 26 December 2026.** The public sign-in screen loads. The API returns HTTP 503 for readiness, token issuance and MCP until PostgreSQL is connected and initialized. Use the local setup for the full demonstration. The MCP endpoint expects authenticated Streamable HTTP.
+**Production status, 27 December 2026.** The public sign-in page and API health endpoint load, but `/ready` returns HTTP 500 (`ProgrammingError`): production database initialization has not completed. `DATABASE_URL` is configured as a Vercel Hidden Secret, which the CLI cannot pull for local bootstrap. The release script supports a private local PowerShell prompt; finish bootstrap and release before relying on the live order flow. Use the local setup for a working demonstration meanwhile. MCP requires authenticated Streamable HTTP.
 
 ![Twiggy Genie showing restaurant results and the cart](docs/screens/workspace.png)
 
@@ -103,7 +103,7 @@ A search alone has no side effects. The profile budget influences ranking. A har
 
 The local Qwen3 0.6B run scored **39/40** after **32/40** at baseline. The evaluator verified 17 selections, 17 no-match outcomes and six clarifications. It counted the Pune order as failed because no paneer biryani was available to exercise extra approval. It observed zero hard-constraint violations. This is a project-run measurement. [See the full breakdown](EVALUATION.md).
 
-Run from the repository root with services running and restaurants open. The SDK script provisions isolated users, places simulated orders and cancels them. The official conversations stop at review. Reports use synthetic data.
+Run from the repository root with services running. Order-flow browser tests skip with a clear reason when no dishes are open for the test profile; run during restaurant hours for full order, approval and cancellation coverage. The SDK script provisions isolated users, places simulated orders and cancels them. The official conversations stop at review. Reports use synthetic data.
 
 ```powershell
 python -m venv .venv

@@ -6,11 +6,29 @@ $python = (Resolve-Path '.venv\Scripts\python.exe').Path
 $api = 'https://twiggy-genie-api-dusky.vercel.app'
 $team = 'portfolio-fdea'
 $project = 'twiggy-genie-api'
-if ($env:DATABASE_URL) { throw 'Use a clean shell without a local DATABASE_URL.' }
+$localDatabaseUrl = $env:DATABASE_URL
+if ($localDatabaseUrl) { Remove-Item Env:DATABASE_URL }
 & $python seed.py --audit
 if ($LASTEXITCODE) { throw 'Dataset audit failed.' }
-vercel.cmd env run --scope $team -p $project -e production -- $python -m deploy.bootstrap
-if ($LASTEXITCODE) { throw 'Production database unavailable or initialization failed. Deployment stopped.' }
+$bootstrapExit = 1
+if ($localDatabaseUrl) {
+    try {
+        $env:DATABASE_URL = $localDatabaseUrl
+        & $python -m deploy.bootstrap
+        $bootstrapExit = $LASTEXITCODE
+    }
+    finally {
+        Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+        $localDatabaseUrl = $null
+    }
+}
+else {
+    vercel.cmd env run --scope $team -p $project -e production -- $python -m deploy.bootstrap
+    $bootstrapExit = $LASTEXITCODE
+}
+if ($bootstrapExit) {
+    throw 'Production bootstrap failed. If DATABASE_URL is a Vercel Hidden Secret, provide it locally for this run; the value is never logged. Deployment stopped.'
+}
 $staging = Join-Path $env:TEMP ("twiggy-release-" + [guid]::NewGuid().ToString('N'))
 & $python release.py $staging
 if ($LASTEXITCODE) { throw 'Packaging failed.' }
