@@ -167,6 +167,30 @@ test("real provider trace and empty results at tablet width", async ({
   await expect(p.locator(".answer").last()).toContainText("No matching dishes");
 });
 
+test("unavailable group meal requires an explicit substitution", async ({
+  page: p,
+}) => {
+  await register(p);
+  await btn(p, "Preferences").click();
+  await p.locator('select[name="city"]').selectOption("Pune");
+  await p.getByLabel("Allergies").fill("");
+  await btn(p, "Save preferences").click();
+  await expect(p.getByRole("dialog")).not.toBeVisible();
+  const events = await ask(p, "Order ten paneer biryanis for the office");
+  expect(events).toContain("event: alternative");
+  expect(events).not.toContain("event: preview");
+  expect(events).not.toContain("event: order_placed");
+  await expect(p.locator(".answer").last()).toContainText(
+    "Your items are unchanged",
+  );
+  await capture(p, "alternative");
+  await p.locator(".answer .add").last().click();
+  await expect(p.locator(".answer").last()).toContainText("10 ×");
+  await expect(p.locator(".answer").last()).toContainText("Place this order?");
+  await ask(p, "no");
+  expect(await ask(p, "yes")).toContain("NO_APPROVAL");
+});
+
 test("Hinglish limits, quantity and heat", async ({ page: p }) => {
   await register(p);
   const response = await ask(

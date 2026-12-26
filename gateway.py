@@ -14,6 +14,8 @@ from safety import require
 
 
 def endpoint():
+    if os.getenv("VERCEL") == "1" and os.getenv("VERCEL_PROJECT_PRODUCTION_URL"):
+        return "https://" + os.environ["VERCEL_PROJECT_PRODUCTION_URL"] + "/mcp"
     return os.getenv("GENIE_MCP_URL", "http://127.0.0.1:8000/mcp")
 
 

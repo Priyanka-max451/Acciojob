@@ -65,7 +65,7 @@ export type Trace = {
 export type Chunk =
   | ({ type: "tool_result" | "tool_start" } & Trace)
   | { type: "cart_updated" | "preview" | "high_value_required"; cart: Cart }
-  | { type: "recommendations"; items: Dish[]; count?: number }
+  | { type: "recommendations" | "alternative"; items: Dish[]; count?: number }
   | { type: "text_delta"; text: string }
   | { type: "status_changed"; order: Order }
   | {

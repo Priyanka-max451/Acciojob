@@ -122,7 +122,8 @@ function Reply({
           {provider?.type === "provider" && (
             <p>
               {provider.model || "No provider"} · {provider.status} ·{" "}
-              {provider.tokens ?? 0} tokens · {provider.ms ?? 0} ms
+              {provider.tokens ?? "Unknown"} tokens · {provider.ms ?? "Unknown"}{" "}
+              ms
             </p>
           )}
         </details>
@@ -134,7 +135,7 @@ function Reply({
       )}
       <p>{message.body}</p>
       {events.map((e, i) =>
-        e.type === "recommendations" ? (
+        e.type === "recommendations" || e.type === "alternative" ? (
           <div className="gridfood" key={i}>
             {e.items.map((d) => (
               <DishCard key={d.dish_id} dish={d} send={send} count={e.count} />

@@ -247,6 +247,8 @@ async def respond(auth, turn, state, emit):
             quantities.pop(chosen["dish_id"])
             return await edit(quantities)
         n = language.quantity(text)
+        if n is not None and not 1 <= n <= 99:
+            return say("Choose a quantity between 1 and 99.")
         if re.fullmatch(r"(?:add|set) d\d{4}(?: x\d+)?", text):
             did = text.split()[1].upper()
             count = int(text.split(" x")[1]) if " x" in text else 1
@@ -398,6 +400,56 @@ async def respond(auth, turn, state, emit):
                 break
         state["choices"] = choices
         if not choices:
+            # Offer a related ingredient match only as an explicit opt-in.
+            # Never replace an item during a failed swap or broaden any restrictions.
+            words = filters.get("dish_name", "").split()
+            if len(words) > 1 and not swap and not cheaper:
+                term = next(
+                    (
+                        w
+                        for w in words
+                        if len(w) >= 4
+                        and w
+                        not in {
+                            "fried",
+                            "with",
+                            "large",
+                            "spicy",
+                            "special",
+                            "regular",
+                            "masala",
+                        }
+                    ),
+                    None,
+                )
+                if term:
+                    related = {**combined, **filters, "dish_name": term}
+                    options = await call(
+                        "get_menu"
+                        if "restaurant_id" in filters
+                        else "search_restaurants",
+                        **related,
+                        limit=5,
+                    )
+                    option = next(
+                        (d for d in options["items"] if d["dish_id"] not in quantities),
+                        None,
+                    )
+                    if option:
+                        state["choices"] = [option]
+                        cost = option["price"] * per
+                        emit("alternative", items=[option], count=per)
+                        return say(
+                            f"No matching dishes for {filters['dish_name']}. "
+                            f"Would you like {per} × {option['name']} from {option['restaurant_name']} "
+                            f"for ₹{cost:g} instead? "
+                            + (
+                                "The order will require a second approval above ₹2,000. "
+                                if cost + (cart["total"] or 0) > 2000
+                                else ""
+                            )
+                            + "Choose Add to review it. Your items are unchanged."
+                        )
             reasons = ", ".join(
                 k.lower().replace("_", " ")
                 for k in search["excluded"]

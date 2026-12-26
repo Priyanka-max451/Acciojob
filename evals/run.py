@@ -87,6 +87,9 @@ def run(url, case):
                             row["errors"].append(e["code"])
                         if kind == "recommendations":
                             result["choices"] = [line(x) for x in e["items"]]
+                        if kind == "alternative":
+                            result["alternatives"] = [line(x) for x in e["items"]]
+                            result["alternative_count"] = e["count"]
                         if kind == "text_delta":
                             result["reply"] = result.get("reply", "") + e["text"]
                         if kind == "preview":

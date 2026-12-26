@@ -90,7 +90,8 @@ async def lifespan(app):
     app.state.manager = manager
     async with manager.run():
         yield
-    engine.dispose()
+    if engine is not None:
+        engine.dispose()
 
 
 app = FastAPI(lifespan=lifespan, debug=False)
@@ -98,6 +99,12 @@ app.include_router(router)
 hosts = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
 if hostname := os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     hosts.append(hostname)
+if os.getenv("VERCEL") == "1":
+    hosts.extend(
+        os.environ[k]
+        for k in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_BRANCH_URL")
+        if os.environ.get(k)
+    )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
 
@@ -128,6 +135,8 @@ async def perimeter(request, call_next):
     rid = uuid.uuid4().hex
     path = request.url.path
     try:
+        if engine is None and path != "/health":
+            return error("NOT_READY", 503)
         if not allowed(request.client.host if request.client else "-", path):
             return error("RATE_LIMIT", 429)
         if request.headers.get("origin") and request.headers["origin"] != str(

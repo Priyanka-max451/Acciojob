@@ -1,0 +1,27 @@
+name: CPU model verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "inference.py"
+      - "provider.py"
+      - "evals/model_check.py"
+      - "deploy/cpu.txt"
+      - ".github/workflows/model.yml"
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            deploy/cpu.txt
+      - run: python -m pip install -r requirements.txt -r deploy/cpu.txt && python -m pip check
+      - run: python -m evals.model_check

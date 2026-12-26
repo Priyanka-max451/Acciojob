@@ -95,6 +95,7 @@ def score(row):
     turns = row["turns"]
     first = turns[0] if turns else {}
     choices = first.get("choices", [])
+    alternatives = first.get("alternatives", [])
     if not turns or "cart" not in first:
         fail.add("missing evidence")
     for t in turns:
@@ -112,10 +113,23 @@ def score(row):
                 bad.add("budget")
     if first.get("cart", {}).get("quantities") or first.get("quote"):
         fail.add("unrequested cart edit")
-    for c in choices:
+    for c in choices + alternatives:
         d = foods[c["dish_id"]]
         bad.update(check(d, qty))
-        if not matches(d):
+        if c in alternatives:
+            if (
+                first.get("alternative_count") != qty
+                or not dish
+                or not set(dish.split()).intersection(d["name"].lower().split())
+            ):
+                fail.add("unrelated or miscounted alternative")
+            if (
+                eligible
+                or len(turns) != 1
+                or first.get("phase") != "CLARIFICATION_REQUIRED"
+            ):
+                fail.add("unexpected substitution")
+        elif not matches(d):
             fail.add("wrong food")
         if (
             c["price"] != d["price"]

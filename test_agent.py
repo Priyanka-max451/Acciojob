@@ -53,6 +53,36 @@ def chat(url, monkeypatch):
         yield send, client, path, password
 
 
+def test_substitution_is_opt_in(chat):
+    send, client, *_ = chat
+    client.put("profile", json={**PROFILE, "city": "Pune"}).raise_for_status()
+    result = send("order ten paneer biryanis for the team")
+    assert result["alternative"]["count"] == 10
+    d = result["alternative"]["items"][0]
+    assert d["city"] == "Pune" and "Paneer" in d["name"] and "Biryani" not in d["name"]
+    assert d["veg_type"] == "veg" and "peanut" not in d["allergens"]
+    assert (
+        "preview" not in result
+        and not client.post("view_cart", json={}).json()["data"]["items"]
+    )
+    assert send("yes")["error"]["code"] == "NO_APPROVAL"
+    quote = send("add the first")["preview"]["cart"]
+    assert quote["total"] == 10 * d["price"]
+    assert quote["quantities"] == {d["dish_id"]: 10}
+    if quote["high_value"]:
+        assert "high_value_required" in send("yes")
+    assert not client.post("order_history", json={}).json()["data"]["orders"]
+
+
+def test_substitution_preserves_limits(chat):
+    send, client, *_ = chat
+    client.put("profile", json={**PROFILE, "city": "Pune"}).raise_for_status()
+    assert "alternative" not in send("order ten paneer biryanis under 100")
+    assert "alternative" not in send("paneer biryani without dairy")
+    assert "preview" not in send("order zero biryanis")
+    assert not client.post("view_cart", json={}).json()["data"]["items"]
+
+
 def test_reasonable_limits():
     limits, filters = parse(
         "vegetarian food under ₹300 in 30 minutes, spicy, no peanuts, rated 4.2"

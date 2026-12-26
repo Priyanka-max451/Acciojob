@@ -1,12 +1,17 @@
 """Read-only language proposals. No model sees identities, cart contents or tool output."""
 
+import asyncio
 import os
 import time
+from contextvars import ContextVar
 from typing import Protocol
 
 import httpx
 
 from contracts import Search
+
+gateway_identity = ContextVar("gateway_identity", default="")
+VERCEL_CHAT = "https://ai-gateway.vercel.sh/v1/chat/completions"
 
 
 class Planner(Protocol):
@@ -77,10 +82,36 @@ class ChatPlanner:
                 keep_alive="15s",
             )
         else:
-            headers["Authorization"] = "Bearer " + os.getenv("GENIE_API_KEY", "")
+            credential = os.getenv("GENIE_API_KEY", "")
+            if url == VERCEL_CHAT and os.getenv("VERCEL") == "1":
+                credential = gateway_identity.get() or os.getenv(
+                    "VERCEL_OIDC_TOKEN", ""
+                )
+            headers["Authorization"] = "Bearer " + credential
             body.update(temperature=0, tool_choice="required", max_tokens=160)
         start = time.monotonic()
         try:
+            if url == "local://llama.cpp":
+                from inference import MODEL, infer
+
+                metrics["provider"] = "llama.cpp"
+                if model != MODEL:
+                    raise ValueError()
+                args, usage = await asyncio.to_thread(
+                    infer, message, body["tools"][0]["function"]
+                )
+                metrics.update(
+                    input_tokens=usage["prompt_tokens"],
+                    output_tokens=usage["completion_tokens"],
+                    tokens=usage["total_tokens"],
+                )
+                validated = Search.model_validate(
+                    {k: v for k, v in args.items() if k in keys and v}
+                )
+                metrics["status"] = "tool_call"
+                return validated.model_dump(
+                    exclude_unset=True, exclude_none=True
+                ), metrics
             async with httpx.AsyncClient(timeout=35, trust_env=False) as client:
                 response = await client.post(url, json=body, headers=headers)
                 response.raise_for_status()
@@ -113,6 +144,9 @@ class ChatPlanner:
             metrics["status"] = "tool_call"
             return args, metrics
         except (
+            ImportError,
+            OSError,
+            RuntimeError,
             httpx.HTTPError,
             ValueError,
             TypeError,

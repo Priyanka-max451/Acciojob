@@ -17,6 +17,7 @@ from agent import respond
 from contracts import Input
 from database import transaction
 from gateway import Gateway, connect
+from provider import gateway_identity
 from safety import Rejection, require
 
 router = APIRouter(prefix="/api/threads")
@@ -196,6 +197,7 @@ Event = Literal[
     "order_placed",
     "status_changed",
     "recommendations",
+    "alternative",
     "provider",
     "error",
     "complete",
@@ -281,7 +283,11 @@ async def chat(request: Request, cid: UUID, turn: Turn):
             log.info('{"operation":"stream_disconnect"}')
             raise
 
-    task = asyncio.create_task(produce())
+    token = gateway_identity.set(request.headers.get("x-vercel-oidc-token", ""))
+    try:
+        task = asyncio.create_task(produce())
+    finally:
+        gateway_identity.reset(token)
     jobs.add(task)
     task.add_done_callback(jobs.discard)
     return StreamingResponse(

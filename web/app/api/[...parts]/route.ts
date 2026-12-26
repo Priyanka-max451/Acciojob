@@ -10,6 +10,11 @@ async function route(req: NextRequest) {
   if (!approved.test(path) || (req.method !== "GET" && origin !== external))
     return new Response(null, { status: 403 });
   const token = req.cookies.get("twiggy")?.value;
+  if (!token && path === "profile" && req.method === "GET")
+    return NextResponse.json(
+      { ok: false, code: "UNAUTHORIZED", data: {} },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
   if (Number(req.headers.get("content-length")) > 65536)
     return new Response(null, { status: 413 });
   let body: string | undefined;
