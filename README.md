@@ -1,19 +1,56 @@
 # Twiggy Genie
 
-Choose a meal that fits a real menu, a delivery deadline, allergies and a budget. Genie proposes options, keeps edits in a persistent cart and asks before placing a simulated order. The same checkout rules protect direct MCP clients.
+A diner needs a meal that fits several conditions at once. An inexpensive recommendation can still arrive too late, conflict with an allergy, or exceed the budget when the quantity changes. Genie searches the supplied catalogue, keeps the active constraints during edits and checks the entire cart again before a simulated purchase.
 
-**Local release candidate.** No verified GitHub, public application or remote MCP URL is available. See the [release gate](IMPLEMENTATION_STATUS.md), [audit register](docs/AUDIT.md), [deployment and public smoke checks](docs/DEPLOYMENT.md) and [technical walkthrough](docs/INTERVIEW_GUIDE.md).
+[Web application](https://twiggy-genie-gilt-mu.vercel.app) · [API readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP transport](https://twiggy-genie-api-dusky.vercel.app/mcp) · [Verification](IMPLEMENTATION_STATUS.md) · [Demo guide](docs/INTERVIEW_GUIDE.md)
 
-![Genie workspace](docs/screens/workspace.png)
+**Deployment status, 26 December 2026.** The public sign-in screen loads. The API returns HTTP 503 for readiness, token issuance and MCP until PostgreSQL is connected and initialized. Use the local setup for the full demonstration. The MCP endpoint expects authenticated Streamable HTTP.
 
-FastAPI commerce and authenticated Streamable HTTP MCP on a single ASGI app.
-PostgreSQL stores users, catalogue, conversations, quotes and orders. A Next.js workspace combines conversational discovery with menu browsing, an editable cart and simulated tracking.
+![Twiggy Genie showing restaurant results and the cart](docs/screens/workspace.png)
 
-**Start here for the web application** — [Genie setup, model configuration, stream protocol and browser tests](docs/GENIE.md). See the [desktop workspace](docs/screens/workspace.png) and [mobile checkout](docs/screens/mobile-preview.png).
+## How it works
+
+```mermaid
+flowchart LR
+  Browser --> Web[Next.js and React]
+  Web -->|Same-origin proxy| API[FastAPI]
+  API -->|Stream events| Web
+  API --> Genie[Conversation state machine]
+  Genie -->|Discovery only| Model[Ollama or llama.cpp]
+  Genie -->|Python SDK| MCP[Authenticated MCP]
+  Client[External evaluator] --> MCP
+  Client -->|REST| API
+  API --> Service[Typed commerce service]
+  MCP --> Service
+  Service --> DB[(PostgreSQL)]
+  Genie --> DB
+```
+
+1. Register or obtain an evaluation identity. The browser keeps its bearer in an HttpOnly cookie. The server associates each cart, conversation and order with its owner.
+2. The planner proposes search fields from the request using the discovered MCP schema. Application code checks the literal evidence, enforces constraints and ranks eligible rows. An unavailable multiword dish can produce a clearly labeled alternative. The cart changes only after an explicit selection.
+3. Review the exact price and ETA. A locked transaction checks the current quote and consent, writes immutable order lines and schedules tracking events. Cancel during the placed or accepted stage.
+
+Try “Spicy vegetarian food under ₹300 within 30 minutes, no peanuts”, then “add the first” and “show my cart”. In Pune, try “10 paneer biryanis” and inspect the [alternative](docs/screens/alternative.png) before choosing. See [mobile review](docs/screens/mobile-preview.png), [extra approval](docs/screens/mobile-approval.png) and [tracking](docs/screens/mobile-tracking.png).
+
+## Source map
+
+|Location|Responsibility|
+|---|---|
+|[web/app](web/app), [web/tests](web/tests)|Next.js 16, React 19, TypeScript, Playwright and axe|
+|[api.py](api.py), [contracts.py](contracts.py), [gateway.py](gateway.py)|Python 3.13, FastAPI, Pydantic and the MCP Python SDK|
+|[agent.py](agent.py), [language.py](language.py), [provider.py](provider.py), [inference.py](inference.py)|Conversation policy, restricted model calls, fallback and optional CPU inference|
+|[catalogue.py](catalogue.py), [safety.py](safety.py), [commerce.py](commerce.py)|Eligibility, ranking, cart, approval, fulfilment|
+|[schema.sql](schema.sql), [integrity.sql](integrity.sql), [threads.sql](threads.sql)|PostgreSQL 17 tables, constraints and conversation state via SQLAlchemy and psycopg|
+|[evals](evals), [deploy](deploy), [.github/workflows](.github/workflows)|Independent clients, evidence, release checks and CI|
 
 ## Local setup
 
-Use Docker Desktop with Linux containers, Compose v2, Node 22.24, Ollama and Python 3.13 for the external clients. In PowerShell from this folder run
+```powershell
+git clone https://github.com/Priyanka-max451/Acciojob.git
+Set-Location Acciojob
+```
+
+Use Docker Desktop with Linux containers, Compose v2, Node 22.24, Ollama and Python 3.13. Start in the repository root in PowerShell.
 
 ```powershell
 curl.exe -fsSL -o dataset.zip https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip
@@ -35,7 +72,7 @@ Open [the local app](http://127.0.0.1:3000) and create a test account. The local
 
 For native development use Python 3.13, a virtual environment, `python -m pip install -r requirements.txt` and a dedicated PostgreSQL 17 database. Set DATABASE_URL to `postgresql+psycopg://USER:PASSWORD@HOST:5432/DB`. Run `python migrate.py`, `python seed.py`, then `python -m uvicorn api:app --no-access-log`. Tests create and drop a random schema. Use a test database with CREATE SCHEMA rights. Run `python -m pytest -q` and `ruff check .`.
 
-## Try it
+## API and MCP
 
 Open [OpenAPI](http://127.0.0.1:8000/docs) for request shapes. The following PowerShell example uses the official evaluation contract.
 
@@ -81,11 +118,15 @@ npx.cmd playwright install chromium
 npm.cmd test -- --reporter=line
 ```
 
-See [the measured results](evals/results/report.md), [baseline](evals/results/baseline.md) and [scoring protocol](EVALUATION.md). The local 51-test PostgreSQL suite passed. The direct SDK completed 46 calls across two users. Agent memory ranks previously delivered dishes, in-chat tracking follows scheduled events, and a bounded Romanized Hindi grammar supports discovery and edits. See [Hinglish](docs/screens/hinglish.png), [extra approval](docs/screens/mobile-approval.png) and [tracking](docs/screens/mobile-tracking.png).
+See [the measured results](evals/results/submission.md), [baseline](evals/results/baseline.md) and [scoring protocol](EVALUATION.md). All 53 backend tests and six local Chromium journeys passed. The direct SDK completed 46 calls across two users. Agent memory ranks previously delivered dishes, in-chat tracking follows scheduled events, and a bounded Romanized Hindi grammar supports discovery and edits. See [Hinglish](docs/screens/hinglish.png), [extra approval](docs/screens/mobile-approval.png) and [tracking](docs/screens/mobile-tracking.png).
 
-This is single-restaurant simulated fulfilment. No payments, kitchen integration or cross-contact guarantee. ETA uses a city estimate when coordinates are missing. Preference parsing is incomplete and the local model may fall back to literal search. Future priorities include hosting verification, sustained load and retention testing, model comparison and targeted coverage of negations. Voice and group ordering are outside this build. Codex assisted in implementation, testing and writing. Review [the disclosure](AI_USAGE.md).
+This is single-restaurant simulated fulfilment. No payments, kitchen integration or cross-contact guarantee. ETA uses a city estimate when coordinates are missing. Preference parsing is incomplete and the local model may fall back to literal search. Voice and group ordering are outside this build. Codex assisted in implementation, testing and writing. Review [the disclosure](AI_USAGE.md).
 
 For registered users POST /api/signup with email, password (12–128 characters) and a nested profile matching the evaluation input. POST /api/login takes email and password. Both return token. Send the bearer on all private calls. GET /api/profile restores the account and current address. PUT /api/profile replaces the profile. PUT /api/address accepts label, lat and lng. DELETE /api/address reverts to city estimates. POST /api/logout revokes this token. Use [checkout](http://127.0.0.1:8000/approve) to sign in and explicitly review a registered cart.
+
+## Deployment
+
+[The deployment guide](docs/DEPLOYMENT.md) covers the two Vercel projects, database bootstrap, environment variables and public smoke tests. The local score uses Qwen3 via Ollama. The hosted API uses a separately tested CPU model and its full conversation score is unknown.
 
 [Architecture](ARCHITECTURE.md) · [Audit](docs/DATASET_AUDIT.md) · [Security](SECURITY.md) · [Delivery status](IMPLEMENTATION_STATUS.md) · [AI assistance](AI_USAGE.md)
 

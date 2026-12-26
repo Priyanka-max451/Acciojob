@@ -1,10 +1,12 @@
 # Security and deployment
 
-## Local release review, 26 December 2026
+## Release review, 26 December 2026
 
 The release check searched tracked text in Git history and the staged changes for common credential patterns. It also checked compiled client scripts for server-only variables and key patterns. There were no hits. The generated local Compose password was moved out of the checkout. Pattern searches can miss unfamiliar credential formats. Review the final diff and enable host-side secret scanning when publishing.
 
 The [audit register](docs/AUDIT.md) includes reproductions, fixes and residual risks. The pinned requirements passed pip check. pip-audit with --no-deps --disable-pip reported no known vulnerabilities for the pinned list. npm audit reported zero after adding the locked linter. Ruff and Oxlint cover static correctness rules. Scanners cannot prove the absence of security defects.
+
+The separate CPU dependency scan flagged DiskCache 5.6.3 under [PYSEC-2026-2447](https://osv.dev/vulnerability/PYSEC-2026-2447). The release pins 5.6.4. The repeat scan covered llama-cpp-python 0.3.38, NumPy 2.3.5, DiskCache 5.6.4, Jinja2 3.1.6 and MarkupSafe 3.0.4. It reported no known advisories. Inference uses a digest-checked GGUF file and never enables a disk cache for prompts. The temporary Vercel automation bypass created for the isolated model test was revoked.
 
 The web proxy compares mutation Origin with WEB_ORIGIN when configured, bounds incoming streams at 65,536 bytes, sets HttpOnly and SameSite Strict, and sets Secure for HTTPS. Configure the canonical public origin explicitly. Verify the real reverse proxy, TLS and rate limits before enabling signups. The API accepts only its own origin for browser-originated requests. Use an authenticated native SDK for direct MCP.
 

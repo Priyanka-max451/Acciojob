@@ -1,6 +1,6 @@
 # Connecting to Twiggy Genie
 
-POST /api/eval/token with exactly the four fields shown in the README. Use a fresh response token in Authorization on **every** Streamable HTTP request to `http://127.0.0.1:8000/mcp` (no trailing slash). The same applies to registered tokens. Configure the external client with the TLS origin and /mcp after deployment. No public hostname is provisioned here.
+POST /api/eval/token with exactly the four fields shown in the README. Use a fresh response token in Authorization on **every** Streamable HTTP request to `http://127.0.0.1:8000/mcp` (no trailing slash). The same applies to registered tokens. The public transport is `https://twiggy-genie-api-dusky.vercel.app/mcp`. Check [readiness](https://twiggy-genie-api-dusky.vercel.app/ready) first. A 503 means the production database is unavailable.
 
 The server uses the [official Python SDK stateless example](https://github.com/modelcontextprotocol/python-sdk/blob/v1.x/examples/servers/simple-streamablehttp-stateless/mcp_simple_streamablehttp_stateless/server.py) and [transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). HTTP sessions are stateless. Cart and order state survive reconnections. Tokens last 24 hours. Clients must support bearer headers and JSON Streamable HTTP responses.
 

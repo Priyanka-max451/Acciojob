@@ -18,6 +18,8 @@ Open [Twiggy Genie](http://127.0.0.1:3000). Create a registered account. The pub
 
 For development use `npm run dev`. For a native API set GENIE_PROVIDER_URL to http://127.0.0.1:11434/api/chat and GENIE_MODEL to the installed tag. Compose defaults to http://host.docker.internal:11434/api/chat. Linux users may need host gateway configuration. Do not expose Ollama publicly. Setting GENIE_MODEL to an empty string disables model calls. A trusted OpenAI-compatible Chat Completions endpoint can be specified using its full HTTPS URL, supported model ID and GENIE_API_KEY. The optional hosted path sends discovery messages to that provider. It has not been exercised with cloud credentials.
 
+The [Vercel configuration](DEPLOYMENT.md) uses a local CPU model inside the API function. The local Compose test results below use Ollama.
+
 ## How a turn works
 
 The Next.js server keeps the bearer in an HTTP-only SameSite cookie and forwards it to allowlisted same-origin API routes. The browser never receives the upstream login response. COMMERCE_ORIGIN defaults to the loopback API. The API defaults GENIE_MCP_URL to its own /mcp endpoint over HTTP. Use TLS and a trusted fixed address for separate deployments.
@@ -49,6 +51,8 @@ The Orders view polls every ten seconds. The latest active chat tracking card op
 Ask “Recommend South Indian food” or “Suggest something spicy”. Genie looks at up to 40 recent orders through MCP and counts dishes in delivered orders. It moves familiar dishes up within the first 20 eligible results and explains why. It never changes a price, dietary constraint, allergy, or delivery limit to make a previous choice fit.
 
 Romanized Hindi modifiers can be mixed with English. Try “300 ke andar kuch teekha veg, bina peanut ke” or “500 rupaye ke andar, 30 min mein”. After choosing a dish, try “do kar do”, “bas ek kar do” or “thoda kam spicy chahiye”. “Mera order kahan hai?” checks status. “Order cancel karo” requests cancellation of a single active order. Responses are in English. Placement consent uses the original user input or the confirmation button. Translation never grants consent.
+
+If a requested dish is unavailable, a second search may find related dishes within the same limits. Check the distinct suggestion and select it explicitly. A bare “yes” cannot add an alternative. [Example in Pune](screens/alternative.png).
 
 ## Verification
 

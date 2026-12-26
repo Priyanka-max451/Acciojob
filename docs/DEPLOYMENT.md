@@ -1,41 +1,55 @@
-# Publishing and verification
+# Production deployment and verification
 
-The local Compose application binds to loopback. This repository has no verified public endpoints yet. Keep the release gate closed until the checks below succeed. The intended operating window ends on 31 January, assumed to be 2027. Verify the year, exact challenge unlock and account eligibility in the organizer portal before publication.
+[GitHub main](https://github.com/Priyanka-max451/Acciojob) · [Next.js](https://twiggy-genie-gilt-mu.vercel.app) · [FastAPI health](https://twiggy-genie-api-dusky.vercel.app/health) · [Database readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP](https://twiggy-genie-api-dusky.vercel.app/mcp)
 
-## Repository
+The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page loads, and an anonymous profile request returns 401. An empty same-origin sign-up request reaches FastAPI, while a foreign origin returns 403. The API process is live. At the last check the database was unconfigured and readiness, issuance and MCP returned 503. A successful deployment build alone cannot verify checkout.
 
-Use an account eligible for the challenge. The GitHub connector here can read repositories but cannot create one. Local Git and the connector identify different accounts. Check the active account explicitly. The following commands require the GitHub CLI. If missing on Windows install it with `winget install --id GitHub.cli -e` and reopen PowerShell.
+## Project settings
+
+|Project|Runtime settings|
+|---|---|
+|twiggy-genie|WEB_ORIGIN=https://twiggy-genie-gilt-mu.vercel.app and COMMERCE_ORIGIN=https://twiggy-genie-api-dusky.vercel.app|
+|twiggy-genie-api|ALLOWED_HOSTS=twiggy-genie-api-dusky.vercel.app and GENIE_MCP_URL=https://twiggy-genie-api-dusky.vercel.app/mcp|
+|twiggy-genie-api|GENIE_PROVIDER_URL=local://llama.cpp and GENIE_MODEL=LiquidAI/LFM2.5-350M-Q4_K_M|
+|twiggy-genie-api|DATABASE_URL through the production PostgreSQL integration only|
+
+The non-secret values above are deployment flags. Pass them again on each deployment. The Next.js proxy keeps bearer tokens out of browser JavaScript. Never connect the frontend project to the database. Keep all credentials in platform settings and the Vercel link directory outside Git.
+
+## Database and API release
+
+The account owner handles [Neon Marketplace terms](https://vercel.com/marketplace/neon). Connect a dedicated free Neon database to the [API project](https://vercel.com/portfolio-fdea/twiggy-genie-api/stores) for Production and check for DATABASE_URL. Keep the connection private. No billing or uptime guarantee is assumed. The Render blueprint in this repository describes a separate, unused deployment that requests paid resources.
+
+Use a clean PowerShell session with the Vercel CLI signed in to Portfolio. Follow the [README](../README.md) for dataset.zip, the Python environment, npm ci and Chromium. The following command targets these existing projects and creates synthetic accounts and simulated orders. Use normal restaurant opening hours in India.
 
 ```powershell
-gh auth login --web --git-protocol https
-gh api user --jq .login
-git status --short
-git log --oneline
-gh repo create twiggy-genie --public --source=. --remote=origin --push
-gh repo view --json url,createdAt,visibility
-gh run list
+.\deploy\production.ps1
 ```
 
-Check creation time against the challenge unlock in UTC. Keep the real creation time and commit history. Review the public files, AI disclosure, image credits and competition rules personally. Inspect Actions results and protect main before accepting contributions.
+The [release script](../deploy/production.ps1) uses the production environment for a child process. [Bootstrap](../deploy/bootstrap.py) validates the Neon target, verifies the archive, applies checksum-locked migrations and imports the catalogue. Missing configuration stops the release before deployment. [Packaging](../release.py) copies runtime sources into fresh staging directories. The script deploys the API, checks health and readiness, requires anonymous MCP to return 401, and runs the authenticated SDK and public browser journeys. The missing-configuration path has been exercised. The connected production path remains unverified.
 
-## Hosting
+The API downloads the pinned [LiquidAI model](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF) on first inference into ephemeral storage, verifies its digest and uses a bounded single-process lock. Cold requests depend on model availability and function limits. [License](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/blob/main/LICENSE). Weights are excluded from the repository. The [model check](../evals/model_check.py) exercises two synthetic requests. It cannot establish full application quality.
 
-Import [render.yaml](../render.yaml) using New Blueprint in a connected Render workspace. The file requests two paid web services and private PostgreSQL 17 in Singapore. Verify regional availability, CPU, memory, disk, backups, egress, spending limits and the dashboard total before authorizing the first sync. [Render compute plans](https://render.com/docs/compute-plans) and [pricing](https://render.com/pricing) describe billable resources. [Free services](https://render.com/docs/free) sleep after 15 idle minutes and free databases expire in 30 days. They are unsuitable for this operating window. No billing or quota has been verified.
+## Web release
 
-* At initial sync supply GENIE_PROVIDER_URL with an HTTPS Chat Completions endpoint supporting function calling, GENIE_MODEL with the exact provider model ID and GENIE_API_KEY through the secret UI. Test with synthetic data before inviting users. The model receives the request text. Confirm retention settings, request limits and remaining credit through January. The local Ollama instance is unavailable from a public container.
-* The [Docker build](https://render.com/docs/docker) receives FETCH_DATASET and verifies the archive. Only this non-secret build argument is referenced. The API starts on 8000 after migration and seeding. The database URL is supplied by the platform. The API adds its assigned hostname to the allowlist. The agent uses loopback MCP. Verify /ready first.
-* The Node service uses the API hostname via a [Blueprint service reference](https://render.com/docs/blueprint-spec). Verify both assigned HTTPS names. For a custom frontend domain set the exact WEB_ORIGIN in the start command. The proxy streams responses and scopes the browser cookie to the frontend. Keep the API and proxy on HTTPS. Check for buffering, rate limiting by shared proxy IP, cold starts, password hashing memory pressure and timeouts using live requests. The production model, networking and Blueprint sync remain unverified.
-* Set Actions repository variables PUBLIC_APP and PUBLIC_API to the two HTTPS origins without trailing slash. Enable workflow schedules and failure notifications. Run Public readiness manually. It checks the frontend, database readiness and an unauthenticated MCP rejection every half hour when configured. This is a lightweight check. It cannot establish full uptime or model health.
-* Retain a database backup. Roll back an unhealthy deployment to the last verified image and web release. Never edit applied migration files. Use a forward migration for incompatible changes. Limit administrative access and avoid logging request payloads.
-
-## Public smoke gate
-
-Use fresh disposable accounts and the assigned URLs, during real Bengaluru service hours. Run from a clean checkout with the dependencies from the README. Test accounts and simulated orders persist in this database.
+Run from the repository root only when updating the UI.
 
 ```powershell
-$api=gh variable get PUBLIC_API
-$env:GENIE_WEB_URL=gh variable get PUBLIC_APP
-if (!$api.StartsWith("https://") -or !$env:GENIE_WEB_URL.StartsWith("https://")) { throw "Missing public URLs" }
+$staging=Join-Path $env:TEMP ("twiggy-web-" + [guid]::NewGuid().ToString('N'))
+.\.venv\Scripts\python.exe release.py $staging
+if ($LASTEXITCODE) { throw "Packaging failed" }
+$frontend=Join-Path $staging 'web'
+vercel.cmd link --project twiggy-genie --scope portfolio-fdea --cwd $frontend --yes
+if ($LASTEXITCODE) { throw "Project link failed" }
+vercel.cmd deploy --prod --yes --cwd $frontend --env COMMERCE_ORIGIN=https://twiggy-genie-api-dusky.vercel.app --env WEB_ORIGIN=https://twiggy-genie-gilt-mu.vercel.app --scope portfolio-fdea
+```
+
+## Independent public checks
+
+With production ready, these commands exercise the hosted stack using fresh identities. The 40 conversations stop at review. The SDK and browser checks can place and cancel orders.
+
+```powershell
+$api='https://twiggy-genie-api-dusky.vercel.app'
+$env:GENIE_WEB_URL='https://twiggy-genie-gilt-mu.vercel.app'
 .\.venv\Scripts\python.exe -m evals.contract --url $api --name public-contract
 .\.venv\Scripts\python.exe -m evals.run --url $api --name public
 .\.venv\Scripts\python.exe -m evals.score public
@@ -43,4 +57,4 @@ Set-Location web
 npm.cmd test -- --reporter=line
 ```
 
-Playwright uses new contexts and skips the local server when GENIE_WEB_URL is set. Check registration, login, page restoration, choice, preview, actual model trace, separate high-value consent, tracking, cancellation, keyboard and error recovery. Inspect the browser network panel for incremental SSE and the next scheduled status transition. Check JavaScript assets and responses for private configuration. Repeat the SDK checks from an independent network. Restart the API between tracking calls and check the same order with its original owner. Record the real app URL, API URL plus /mcp, date, model, provider limits and results before submission. Never submit a localhost URL.
+Check stream delivery, provider status, quote rejection after edits, ownership after reconnect and persisted order events. For the optional [readiness workflow](../.github/workflows/monitor.yml) set PUBLIC_APP and PUBLIC_API as repository variables without trailing slashes. It skips when unconfigured. It checks only the homepage, database readiness and anonymous MCP rejection. Keep a database backup, preserve migration checksums and roll back a bad deployment to a verified compatible release.

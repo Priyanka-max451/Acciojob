@@ -1,6 +1,6 @@
 # Technical walkthrough
 
-Use [the release gate](../IMPLEMENTATION_STATUS.md) and [actual results](../evals/results/report.md) alongside the code. Explain what you personally reviewed and identify the parts generated with Codex. Keep the distinction between local and hosted evidence clear.
+Use [the release gate](../IMPLEMENTATION_STATUS.md) and [actual results](../evals/results/submission.md) alongside the code. Explain what you personally reviewed and identify the parts generated with Codex. Keep the distinction between local and hosted evidence clear.
 
 ## Five-minute demonstration
 
@@ -26,6 +26,6 @@ Use [the release gate](../IMPLEMENTATION_STATUS.md) and [actual results](../eval
 
 **How do sessions and streaming work?** accounts.identity resolves the digest on the current transaction. Every lookup is scoped to its owner. conversation.begin uses a revision and lease. chat streams SSE tool events, recommendations, previews and grounded text. save stores the accepted turn. order_feed rechecks thread ownership and reads MCP status every ten seconds. commerce.track exposes only elapsed database events. Restarting the worker keeps the original schedule. See test_agent.test_live_subscription_and_delivery_memory and test_core.test_process_restart_and_immutable_price.
 
-**How do you know the fixes worked?** evals/run.py uses fresh users. evals/score.py recomputes eligibility from the archive and verifies persisted effects. Before the fix a valid revise_cart call with empty limits removed soy and budget constraints. Now it merges limits under the cart lock. The direct suite observes both preservation and rejection. Six missed searches also recovered after filtering preference words. Show the failed run under load as well as the final run.
+**How do you know the fixes worked?** evals/run.py uses fresh users. evals/score.py recomputes eligibility from the archive and verifies persisted effects. Before the fix a valid revise_cart call with empty limits removed soy and budget constraints. Now it merges limits under the cart lock. The direct suite observes both preservation and rejection. Six missed searches also recovered after filtering preference words. Show the disconnected task under load as well as the final run.
 
 **What would you change at scale?** Measure latency by provider, database, tool and browser. Keep transaction boundaries short. Scale bounded pools with available database connections. Apply shared ingress limits, retention policies, monitored backups and separate migration credentials. Batch live status polling if measurements justify it. Avoid caching authorization, carts, quotes or allergy-filtered results across users. Validate cloud model quality separately and instrument fallbacks.

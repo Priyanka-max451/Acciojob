@@ -7,7 +7,7 @@ flowchart LR
   E[External client] -->|POST /api/eval/token| A
   E -->|Bearer Streamable HTTP| M[MCP at /mcp]
   A --> C[Conversations and agent]
-  C -->|Discovery only| L[Ollama or compatible provider]
+  C -->|Discovery only| L[Ollama or CPU planner]
   C -->|Official SDK| M
   M --> S[Commerce service]
   A --> S
@@ -16,7 +16,7 @@ flowchart LR
   C --> P
 ```
 
-Local Compose runs the API and database. The host runs Next and Ollama. [Proposed production deployment](docs/DEPLOYMENT.md) separates the web and API services and uses managed PostgreSQL and a server-side provider. Public operation is unverified.
+Local Compose runs the API and database. The host runs Next and Ollama. [Vercel](docs/DEPLOYMENT.md) separates Next.js and FastAPI. The agent connects to the canonical HTTPS MCP endpoint. The CPU planner constrains JSON using a grammar derived from the search schema. Managed PostgreSQL is required for readiness.
 
 ## Relationships and trust boundaries
 
@@ -56,6 +56,8 @@ Use a single city per account and one active address. A city change clears that 
 Haversine distance uses radius 6,371 km. Multiply by 1.25 for indirect roads and divide by 25 km/h, rounding travel minutes up. Add prep_minutes. Simultaneous preparation and shared delivery give the maximum line ETA for a single restaurant. Quantity does not multiply preparation time. No mandatory fees are supplied, so fees are zero.
 
 At most 500 dishes in a city are scanned. Hard filters precede deterministic scoring. Add restaurant and dish ratings, add 2 for preferred cuisine, subtract ETA/40, price/500, half the absolute distance from preferred spice and 1 for exceeding the default budget. Break ties by dish ID. Pagination follows ranking. Restaurant names and titles are display data. Only the structured tags drive diet and allergy checks.
+
+If an exact multiword dish search is empty, Genie can make an additional search for a related ingredient while retaining the active restrictions. The result is labeled as a different dish. Approval of a prior cart or a bare affirmative cannot select it.
 
 ## Cart and checkout
 
