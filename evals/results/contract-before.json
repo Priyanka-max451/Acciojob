@@ -1,0 +1,278 @@
+{
+  "sdk": "1.30.0",
+  "checks": [
+    {
+      "name": "view_cart",
+      "ms": 113,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "view_cart",
+      "ms": 125,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "get_profile",
+      "ms": 57,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "get_profile",
+      "ms": 58,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "view_cart",
+      "ms": 70,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "preview_order",
+      "ms": 63,
+      "code": "EMPTY_CART",
+      "expected": "EMPTY_CART"
+    },
+    {
+      "name": "place_order",
+      "ms": 20,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "place_order",
+      "ms": 55,
+      "code": "INVALID_CONFIRMATION",
+      "expected": "INVALID_CONFIRMATION"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 27,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 26,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 26,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 20,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 40,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 21,
+      "code": "INVALID_INPUT",
+      "expected": "INVALID_INPUT"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 54,
+      "code": "DIET",
+      "expected": "DIET"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 51,
+      "code": "ALLERGEN",
+      "expected": "ALLERGEN"
+    },
+    {
+      "name": "search_restaurants",
+      "ms": 172,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "search_restaurants",
+      "ms": 140,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "get_menu",
+      "ms": 304,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 283,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "view_cart",
+      "ms": 218,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "preview_order",
+      "ms": 72,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "place_order",
+      "ms": 38,
+      "code": "INVALID_CONFIRMATION",
+      "expected": "INVALID_CONFIRMATION"
+    },
+    {
+      "name": "place_order",
+      "ms": 80,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "place_order",
+      "ms": 73,
+      "code": "REPLAY",
+      "expected": "REPLAY"
+    },
+    {
+      "name": "track_order",
+      "ms": 41,
+      "code": "ORDER_NOT_FOUND",
+      "expected": "ORDER_NOT_FOUND"
+    },
+    {
+      "name": "cancel_order",
+      "ms": 36,
+      "code": "ORDER_NOT_FOUND",
+      "expected": "ORDER_NOT_FOUND"
+    },
+    {
+      "name": "track_order",
+      "ms": 63,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "cancel_order",
+      "ms": 85,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "add_to_cart",
+      "ms": 62,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "view_cart",
+      "ms": 57,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "preview_order",
+      "ms": 145,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "place_order",
+      "ms": 100,
+      "code": "INVALID_CONFIRMATION",
+      "expected": "INVALID_CONFIRMATION"
+    },
+    {
+      "name": "place_order",
+      "ms": 47,
+      "code": "APPROVAL_REQUIRED",
+      "expected": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "approve_high_value",
+      "ms": 73,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "place_order",
+      "ms": 208,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "place_order",
+      "ms": 69,
+      "code": "REPLAY",
+      "expected": "REPLAY"
+    },
+    {
+      "name": "track_order",
+      "ms": 39,
+      "code": "ORDER_NOT_FOUND",
+      "expected": "ORDER_NOT_FOUND"
+    },
+    {
+      "name": "cancel_order",
+      "ms": 33,
+      "code": "ORDER_NOT_FOUND",
+      "expected": "ORDER_NOT_FOUND"
+    },
+    {
+      "name": "track_order",
+      "ms": 57,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "cancel_order",
+      "ms": 69,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "order_history",
+      "ms": 72,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "order_history",
+      "ms": 53,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "restrict_cart",
+      "ms": 51,
+      "code": "OK",
+      "expected": "OK"
+    },
+    {
+      "name": "revise_cart",
+      "ms": 38,
+      "code": "OK",
+      "expected": "OK"
+    }
+  ],
+  "passed": false,
+  "protocol": "2025-11-25",
+  "limits_preserved": false
+}
