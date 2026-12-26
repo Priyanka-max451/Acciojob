@@ -12,3 +12,10 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .env.local
+.env.*
+!.env.example
+*.pem
+*.key
+.vercel/
+evals/results/*.tmp
+web/next-env.d.ts

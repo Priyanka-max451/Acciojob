@@ -1,0 +1,22 @@
+name: Public readiness
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    if: ${{ vars.PUBLIC_API != '' && vars.PUBLIC_APP != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      API: ${{ vars.PUBLIC_API }}
+      APP: ${{ vars.PUBLIC_APP }}
+    steps:
+      - run: |
+          set -eu
+          curl -fsS --max-time 25 --retry 2 "$APP/" >/dev/null
+          curl -fsS --max-time 25 --retry 2 "$API/ready" | jq -e '.ok == true'
+          test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$API/mcp")" = 401
+

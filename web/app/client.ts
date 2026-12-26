@@ -94,7 +94,7 @@ export async function request(
 ) {
   const r = await fetch("/api/" + path, {
     method,
-    body: body ? JSON.stringify(body) : undefined,
+    ...(body && method !== "GET" ? { body: JSON.stringify(body) } : {}),
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
     signal,

@@ -154,6 +154,7 @@ test("mobile menu, version guard, second approval and order", async ({
 test("real provider trace and empty results at tablet width", async ({
   page: p,
 }) => {
+  test.skip(process.env.GENIE_NO_MODEL === "1", "Requires a configured model");
   await p.setViewportSize({ width: 920, height: 850 });
   await register(p);
   const r = await ask(p, "Show me South Indian food under 300");
@@ -184,4 +185,68 @@ test("Hinglish limits, quantity and heat", async ({ page: p }) => {
   await ask(p, "Thoda kam spicy chahiye.");
   await expect(p.locator(".answer").last()).toContainText("2 ×");
   await capture(p, "hinglish");
+});
+
+test("320px keyboard navigation, network failure and session privacy", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 720 });
+  await p.goto("/");
+  await btn(p, "Sign in").waitFor();
+  await p.getByLabel("Email").fill(randomUUID() + "@example.org");
+  await p.getByLabel("Password").fill(password);
+  await p.route(
+    "**/api/login",
+    (route) => route.fulfill({ status: 502, body: "" }),
+    { times: 1 },
+  );
+  await btn(p, "Sign in").click();
+  await expect(p.locator("form").getByRole("alert")).toContainText(
+    "unable to connect",
+  );
+  await expect(btn(p, "Sign in")).toBeEnabled();
+  await p.reload();
+  await btn(p, "New here? Create an account").click();
+  await p.getByLabel("Email").fill(randomUUID() + "@example.org");
+  await p.getByLabel("Password").fill(password);
+  const pending = p.waitForResponse((r) => r.url().endsWith("/api/signup"));
+  await btn(p, "Create account").click();
+  expect(await (await pending).json()).toEqual({ ok: true });
+  await expect(p.getByLabel("Message Genie")).toBeVisible();
+  expect(await p.evaluate(() => document.cookie)).not.toContain("twiggy");
+  const nav = btn(p, "Navigation");
+  await nav.focus();
+  await p.keyboard.press("Enter");
+  const modal = p.getByRole("dialog");
+  await expect(modal).toBeVisible();
+  expect(
+    await modal.evaluate((el) => el.contains(document.activeElement)),
+  ).toBeTruthy();
+  await p.keyboard.press("Escape");
+  await expect(nav).toBeFocused();
+  await expect(p.locator(".tiles button").first()).toBeVisible();
+  await capture(p, "narrow");
+  await ask(p, "add D0001");
+  await p.getByRole("button", { name: /View cart/ }).click();
+  await expect(modal).toBeVisible();
+  await capture(p, "narrow-cart");
+  await modal.getByRole("button", { name: /Increase Mysore/ }).click();
+  await expect(p.locator(".answer").last()).toContainText("₹686");
+  console.log(
+    "Navigation metrics",
+    await p.evaluate(() => {
+      const n = performance.getEntriesByType(
+        "navigation",
+      )[0] as PerformanceNavigationTiming;
+      return {
+        domMs: Math.round(n.domContentLoadedEventEnd),
+        transferred: performance
+          .getEntriesByType("resource")
+          .reduce(
+            (total, r) => total + (r as PerformanceResourceTiming).transferSize,
+            0,
+          ),
+      };
+    }),
+  );
 });

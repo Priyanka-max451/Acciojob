@@ -4,17 +4,32 @@ const approved =
 async function route(req: NextRequest) {
   const path = req.nextUrl.pathname.slice(5),
     origin = req.headers.get("origin");
-  if (
-    !approved.test(path) ||
-    (req.method !== "GET" &&
-      (!origin || new URL(origin).host !== req.headers.get("host")))
-  )
+  const external =
+    process.env.WEB_ORIGIN ||
+    req.nextUrl.protocol + "//" + req.headers.get("host");
+  if (!approved.test(path) || (req.method !== "GET" && origin !== external))
     return new Response(null, { status: 403 });
   const token = req.cookies.get("twiggy")?.value;
   if (Number(req.headers.get("content-length")) > 65536)
     return new Response(null, { status: 413 });
-  const body = req.method === "GET" ? undefined : await req.text();
-  if (body && body.length > 65536) return new Response(null, { status: 413 });
+  let body: string | undefined;
+  if (req.body && req.method !== "GET") {
+    const reader = req.body.getReader();
+    const decoder = new TextDecoder();
+    let size = 0;
+    body = "";
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      size += chunk.value.byteLength;
+      if (size > 65536) {
+        await reader.cancel();
+        return new Response(null, { status: 413 });
+      }
+      body += decoder.decode(chunk.value, { stream: true });
+    }
+    body += decoder.decode();
+  }
   const response = await fetch(
     (process.env.COMMERCE_ORIGIN || "http://127.0.0.1:8000") + "/api/" + path,
     {
@@ -26,7 +41,7 @@ async function route(req: NextRequest) {
           ? { "last-event-id": req.headers.get("last-event-id")! }
           : {}),
       },
-      body,
+      ...(req.method !== "GET" ? { body } : {}),
       redirect: "error",
       cache: "no-store",
       signal: req.signal,
@@ -34,10 +49,13 @@ async function route(req: NextRequest) {
   ).catch(() => new Response(null, { status: req.signal.aborted ? 499 : 502 }));
   if (response.ok && (path === "signup" || path === "login")) {
     const data = await response.json();
-    const out = NextResponse.json({ ok: true });
+    const out = NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store" } },
+    );
     out.cookies.set("twiggy", data.token, {
       httpOnly: true,
-      secure: req.nextUrl.protocol === "https:",
+      secure: external.startsWith("https://"),
       sameSite: "strict",
       path: "/",
       maxAge: 86400,

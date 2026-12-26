@@ -1,0 +1,53 @@
+# Paid resources. Inspect the dashboard estimate before syncing.
+databases:
+  - name: twiggy-db
+    region: singapore
+    plan: basic-256mb
+    postgresMajorVersion: "17"
+    ipAllowList: []
+
+services:
+  - type: web
+    name: twiggy-api
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: FETCH_DATASET
+        value: "1"
+      - key: ALLOWED_HOSTS
+        value: "127.0.0.1,localhost"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: twiggy-db
+          property: connectionString
+      - key: GENIE_MODEL
+        sync: false
+      - key: GENIE_PROVIDER_URL
+        sync: false
+      - key: GENIE_API_KEY
+        sync: false
+
+  - type: web
+    name: twiggy-web
+    runtime: node
+    region: singapore
+    plan: starter
+    rootDir: web
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: WEB_ORIGIN=https://$RENDER_EXTERNAL_HOSTNAME COMMERCE_ORIGIN=https://$API_HOST npm run start -- --hostname 0.0.0.0 --port $PORT
+    autoDeployTrigger: checksPass
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22.24.0"
+      - key: API_HOST
+        fromService:
+          name: twiggy-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+

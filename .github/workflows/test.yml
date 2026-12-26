@@ -25,5 +25,33 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt && pip check
       - run: curl -fsSL --retry 3 -o dataset.zip https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip
-      - run: python seed.py --audit && python -m pytest -q
+      - run: ruff check . && ruff format --check .
+      - run: python seed.py --audit && python migrate.py && python migrate.py && python seed.py && python seed.py
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm run check
+          npx playwright install --with-deps chromium
+      - name: External SDK and browser integration without a model account
+        env:
+          GENIE_NO_MODEL: "1"
+          GENIE_MODEL: ""
+        run: |
+          python -m evals.browser_server &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/ready
+          python -m evals.contract --name ci
+          cd web && npm test -- --reporter=line
+      - run: npm audit --audit-level high
+        working-directory: web
+      - run: pipx run pip-audit -r requirements.txt --no-deps --disable-pip
 
