@@ -2,12 +2,15 @@
 
 On 26 December 2026 the local release passed **39/40 (97.5%)** under this project's rubric. **0/40 observed hard violations**. The organizer has not scored the project. There were 17 verified selections and previews, 17 verified no-match outcomes and six clarifications. One no-match failed the additional approval criterion. The 40 samples reuse several templates. They do not establish a probability of success on unseen tasks.
 
+The production run on 27 December 2026 also passed **39/40 (97.5%)** with **0/40 observed hard violations**. It completed all 40 intents over the public HTTPS API. Mean task time was 20.369 seconds and p95 was 27.997 seconds. The single failure was the same unavailable Pune paneer biryani case, where the second approval prompt could not be exercised.
+
 |Run|Passed|Observed hard violations|Total task time|Mean|Median|p95|Provider tokens|
 |---|---:|---:|---:|---:|---:|---:|---:|
 |[Baseline](evals/results/baseline.md)|32/40|0|411.357 s|10.284 s|5.345 s|28.157 s|8,477 combined|
 |[Concurrent build and tests](evals/results/under-load.md)|38/40|0|329.046 s|8.226 s|6.388 s|20.700 s|7,336 in, 1,150 out|
 |[Phase 3](evals/results/report.md)|39/40|0|252.612 s|6.315 s|4.541 s|16.542 s|7,336 in, 1,149 out|
 |[Submission](evals/results/submission.md)|39/40|0|110.627 s|2.766 s|2.821 s|3.933 s|7,336 in, 1,149 out|
+|[Production](evals/results/production.md)|39/40|0|814.751 s|20.369 s|17.337 s|27.997 s|5,788 in, 1,331 out|
 
 [Submission JSON](evals/results/submission.json) · [CSV](evals/results/submission.csv) · [Redacted traces](evals/results/submission.trace.json) · [SDK checks](evals/results/submission-contract.json) · [Audit](docs/AUDIT.md)
 
