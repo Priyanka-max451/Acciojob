@@ -2,7 +2,7 @@
 
 [GitHub main](https://github.com/Priyanka-max451/Acciojob) · [Next.js](https://twiggy-genie-gilt-mu.vercel.app) · [FastAPI health](https://twiggy-genie-api-dusky.vercel.app/health) · [Database readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP](https://twiggy-genie-api-dusky.vercel.app/mcp)
 
-The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page and API health endpoint load. `DATABASE_URL` is listed as a Vercel Hidden Secret, but `vercel env run` cannot pull it. The readiness query currently returns HTTP 500 (`ProgrammingError`); migrations and catalogue bootstrap have not completed. Anonymous MCP returns the expected 401. A successful deployment build alone cannot verify checkout.
+The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page and API health endpoint load. `DATABASE_URL` is listed as a Vercel Hidden Secret, but `vercel env run` cannot pull it. Readiness returns HTTP 503 `NOT_READY` until migrations and catalogue bootstrap complete. Anonymous MCP returns the expected 401. A successful deployment build alone cannot verify checkout.
 
 ## Project settings
 
