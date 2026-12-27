@@ -2,7 +2,7 @@
 
 [GitHub main](https://github.com/Priyanka-max451/Acciojob) · [Next.js](https://twiggy-genie-gilt-mu.vercel.app) · [FastAPI health](https://twiggy-genie-api-dusky.vercel.app/health) · [Database readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP](https://twiggy-genie-api-dusky.vercel.app/mcp)
 
-The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page and API health endpoint load. `DATABASE_URL` is listed as a Vercel Hidden Secret, but `vercel env run` cannot pull it. Readiness returns HTTP 503 `NOT_READY` until migrations and catalogue bootstrap complete. Anonymous MCP returns the expected 401. A successful deployment build alone cannot verify checkout.
+The Vercel aliases serve two separate projects on the Portfolio team. The sign-in page, API health and readiness endpoints return HTTP 200. The API runtime performs a deployment-flagged, idempotent migration and seed bootstrap using its existing hidden `DATABASE_URL`. The production catalogue contains 120 restaurants and 3,000 dishes. Anonymous MCP returns 401, while the authenticated 46-call contract and six browser journeys pass.
 
 ## Project settings
 

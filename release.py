@@ -6,7 +6,7 @@ from pathlib import Path
 from shutil import copy2
 
 ROOT = Path(__file__).resolve().parent
-API_MODULES = "accounts agent api catalogue commerce contracts conversation database gateway language provider safety inference".split()
+API_MODULES = "accounts agent api bootstrap_runtime catalogue commerce contracts conversation database gateway language migrate provider safety seed inference".split()
 UI_FILES = "next.config.mjs package.json package-lock.json postcss.config.mjs tsconfig.json".split()
 
 
@@ -23,6 +23,9 @@ def prepare(directory):
     for name in API_MODULES:
         copy2(ROOT / (name + ".py"), api)
     copy2(ROOT / "approval.html", api)
+    copy2(ROOT / "dataset.zip", api)
+    for name in ("schema.sql", "integrity.sql", "threads.sql"):
+        copy2(ROOT / name, api)
     (api / "index.py").write_text("from api import app as app\n")
     # Keep versions shared with local development. Tests and development tools stay local.
     deps = [

@@ -85,6 +85,10 @@ async def invoke(name, arguments):
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.getenv("GENIE_BOOTSTRAP") == "1":
+        from bootstrap_runtime import bootstrap
+
+        await to_thread.run_sync(bootstrap)
     manager = StreamableHTTPSessionManager(
         app=server, json_response=True, stateless=True, max_request_body_size=65536
     )

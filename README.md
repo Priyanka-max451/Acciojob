@@ -4,7 +4,7 @@ A diner needs a meal that fits several conditions at once. An inexpensive recomm
 
 [Web application](https://twiggy-genie-gilt-mu.vercel.app) · [API readiness](https://twiggy-genie-api-dusky.vercel.app/ready) · [MCP transport](https://twiggy-genie-api-dusky.vercel.app/mcp) · [Verification](IMPLEMENTATION_STATUS.md) · [Demo guide](docs/INTERVIEW_GUIDE.md)
 
-**Production status, 27 December 2026.** The public sign-in page and API health endpoint load. `/ready` returns HTTP 503 `NOT_READY` because production database initialization has not completed. `DATABASE_URL` is configured as a Vercel Hidden Secret, which the CLI cannot pull for local bootstrap. The release script supports a private local PowerShell prompt. MCP requires authenticated Streamable HTTP.
+**Production status, 27 December 2026.** The public sign-in page, API health endpoint and readiness check return HTTP 200. Production has 120 restaurants and 3,000 dishes after runtime migrations and seed initialization. The 46-call MCP contract and six public browser journeys passed. MCP requires authenticated Streamable HTTP.
 
 ![Twiggy Genie showing restaurant results and the cart](docs/screens/workspace.png)
 
