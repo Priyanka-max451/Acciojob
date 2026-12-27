@@ -16,6 +16,7 @@ from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from pydantic import Field, SecretStr, ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.routing import Route
 
@@ -188,9 +189,12 @@ def health():
 
 @app.get("/ready")
 def ready():
-    with transaction() as q:
-        if q("SELECT count(*) FROM dishes").scalar() != 3000:
-            return error("NOT_READY", 503)
+    try:
+        with transaction() as q:
+            if q("SELECT count(*) FROM dishes").scalar() != 3000:
+                return error("NOT_READY", 503)
+    except SQLAlchemyError:
+        return error("NOT_READY", 503)
     return {"ok": True}
 
 
